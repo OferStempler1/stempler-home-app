@@ -7,7 +7,9 @@ plugins {
 }
 
 val keystoreProperties = Properties()
-val keystorePropertiesFile = rootProject.file("key.properties")
+// Family release key lives outside the repo; android/key.properties still wins if present.
+val keystorePropertiesFile = rootProject.file("key.properties").takeIf { it.exists() }
+    ?: File(System.getProperty("user.home"), ".stempler-home-keys/key.properties")
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
@@ -24,7 +26,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.tombursch.kitchenowl"
+        applicationId = "com.stempler.home"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
