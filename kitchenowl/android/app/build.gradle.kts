@@ -35,7 +35,9 @@ android {
             "de_CH", "efi", "el", "es", "et", "eu", "fa", "fi", "fr", "he", "hi",
             "hr", "hu", "id", "it", "ja", "kab", "kk", "ko", "lt", "lv", "nb",
             "nl", "pa", "pl", "pt", "pt_BR", "ro", "ru", "sk", "sl", "sr", "sv",
-            "ta", "te", "tr", "uk", "vi", "zh", "zh_HANT"
+            "ta", "te", "tr", "uk", "vi", "zh", "zh_HANT",
+            // Android resources use legacy/region qualifiers for these
+            "iw", "in", "zh-rCN", "zh-rTW", "zh-rHK"
         )
     }
 
