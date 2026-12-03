@@ -7,7 +7,9 @@ import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/member.dart';
 import 'package:kitchenowl/models/user.dart';
+import 'package:kitchenowl/helpers/share.dart';
 import 'package:kitchenowl/pages/user_search_page.dart';
+import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/widgets/settings_household/update_member_bottom_sheet.dart';
 import 'package:kitchenowl/widgets/user_list_tile.dart';
 
@@ -54,6 +56,30 @@ class _HouseholdMemberPageState extends State<HouseholdMemberPage> {
           appBar: AppBar(
             title: Text(AppLocalizations.of(context)!.members),
             actions: [
+              // Any member may invite: the link only joins as a plain member.
+              LoadingIconButton(
+                icon: const Icon(Icons.share_rounded),
+                tooltip: AppLocalizations.of(context)!.householdInvite,
+                onPressed: () async {
+                  final url = await ApiService.getInstance()
+                      .createInvite(widget.household);
+                  if (!context.mounted) return;
+                  if (url == null) {
+                    showSnackbar(
+                      context: context,
+                      content: Text(AppLocalizations.of(context)!.error),
+                    );
+
+                    return;
+                  }
+                  await Share.shareText(
+                    context,
+                    AppLocalizations.of(context)!
+                        .householdInviteText(widget.household.name, url),
+                  );
+                },
+                padding: EdgeInsets.zero,
+              ),
               if (hasAdminRights)
                 LoadingIconButton(
                   icon: const Icon(Icons.add),

@@ -33,6 +33,7 @@ import 'package:kitchenowl/pages/splash_page.dart';
 import 'package:kitchenowl/pages/tutorial_page.dart';
 import 'package:kitchenowl/pages/unreachable_page.dart';
 import 'package:kitchenowl/pages/household_page.dart';
+import 'package:kitchenowl/pages/household_join_page.dart';
 import 'package:kitchenowl/pages/unsupported_page.dart';
 import 'package:kitchenowl/services/storage/storage.dart';
 import 'package:tuple/tuple.dart';
@@ -69,6 +70,8 @@ final router = GoRouter(
     if (authState is Onboarding) return "/onboarding";
     if (authState is Unauthenticated &&
         !publicRoutes.any((path) => state.uri.path.startsWith(path))) {
+      // Keep an invite opened while signed out, also in a running app.
+      if (state.uri.path.startsWith('/join/')) initialLocation = state.uri;
       return "/signin";
     }
     if (authState is Unreachable) return "/unreachable";
@@ -413,6 +416,13 @@ final router = GoRouter(
         showHousehold:
             state.uri.queryParameters['showHousehold'] != false.toString(),
       ),
+    ),
+    // An invite link; signed out, the router keeps it and comes back after.
+    GoRoute(
+      path: '/join/:token',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) =>
+          HouseholdJoinPage(token: state.pathParameters['token'] ?? ''),
     ),
     GoRoute(
       path: '/settings',

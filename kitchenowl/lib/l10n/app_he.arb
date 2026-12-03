@@ -905,5 +905,11 @@
   "recipeLikedByTitle": "מי אוהב את המתכון?",
   "mcpConnection": "חיבור ל־Claude (MCP)",
   "mcpCopyAddress": "העתקת הכתובת",
-  "recipeSite": "אתר"
+  "recipeSite": "אתר",
+  "householdInvite": "הזמנה בקישור",
+  "householdInviteText": "הצטרפו ל\"{household}\" באפליקציית Stempler Home:\n{url}",
+  "householdJoinTitle": "הזמנה למשק בית",
+  "householdJoinBody": "{name} מזמין/ה אותך להצטרף ל\"{household}\"",
+  "householdJoin": "הצטרפות",
+  "householdInviteExpired": "הקישור פג תוקף או לא קיים. בקשו קישור חדש."
 }
