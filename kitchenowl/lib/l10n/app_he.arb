@@ -900,5 +900,7 @@
   "recipeCreateAndAdd": "צור והוסף",
   "recipeOtherLists": "רשימות אחרות ({number})",
   "recipePhotoDelete": "למחוק את התמונה?",
-  "recipePhotoLimit": "אפשר עד {count} תמונות למתכון"
+  "recipePhotoLimit": "אפשר עד {count} תמונות למתכון",
+  "mcpConnection": "חיבור ל־Claude (MCP)",
+  "mcpCopyAddress": "העתקת הכתובת"
 }

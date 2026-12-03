@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -612,6 +613,27 @@ class _SettingsPageState extends State<SettingsPage> {
                   style: Theme.of(context).textTheme.labelMedium,
                 ),
               ),
+              if (ApiService.getInstance().baseUrl.isNotEmpty)
+                Builder(builder: (context) {
+                  // Claude's custom connector address (server docs/kb/mcp.md).
+                  final mcpUrl = "${ApiService.getInstance().baseUrl}/mcp";
+                  return ListTile(
+                    title: Text(AppLocalizations.of(context)!.mcpConnection),
+                    subtitle: Text(mcpUrl, textDirection: TextDirection.ltr),
+                    leading: const Icon(Icons.smart_toy_rounded),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.copy_rounded),
+                      tooltip: AppLocalizations.of(context)!.mcpCopyAddress,
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: mcpUrl));
+                        showSnackbar(
+                          context: context,
+                          content: Text(AppLocalizations.of(context)!.copied),
+                        );
+                      },
+                    ),
+                  );
+                }),
               ListTile(
                 title: const Text("GitHub"),
                 leading: const Icon(Icons.source_rounded),

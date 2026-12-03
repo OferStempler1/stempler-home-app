@@ -1124,5 +1124,7 @@
   "@recipeOtherLists": {"placeholders": {"number": {"type": "int", "example": "3"}}},
   "recipePhotoDelete": "Delete this photo?",
   "recipePhotoLimit": "Up to {count} photos per recipe",
-  "@recipePhotoLimit": {"placeholders": {"count": {"type": "int", "example": "50"}}}
+  "@recipePhotoLimit": {"placeholders": {"count": {"type": "int", "example": "50"}}},
+  "mcpConnection": "Claude connection (MCP)",
+  "mcpCopyAddress": "Copy address"
 }
