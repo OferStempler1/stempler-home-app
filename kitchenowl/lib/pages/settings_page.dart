@@ -286,6 +286,39 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   ),
                 ),
+                ListTile(
+                  title: Text(
+                      AppLocalizations.of(context)!.suggestionCategoryStyle),
+                  leading: const Icon(Icons.palette_outlined),
+                  titleAlignment: ListTileTitleAlignment.top,
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: SegmentedButton(
+                      selected: {state.suggestionCategoryStyle},
+                      segments: [
+                        ButtonSegment(
+                          value: SuggestionCategoryStyle.none,
+                          label: Text(AppLocalizations.of(context)!
+                              .suggestionCategoryNone),
+                        ),
+                        ButtonSegment(
+                          value: SuggestionCategoryStyle.color,
+                          label: Text(AppLocalizations.of(context)!
+                              .suggestionCategoryColor),
+                        ),
+                        ButtonSegment(
+                          value: SuggestionCategoryStyle.colorAndName,
+                          label: Text(AppLocalizations.of(context)!
+                              .suggestionCategoryColorAndName),
+                        ),
+                      ],
+                      onSelectionChanged: (Set<SuggestionCategoryStyle> value) {
+                        BlocProvider.of<SettingsCubit>(context)
+                            .setSuggestionCategoryStyle(value.first);
+                      },
+                    ),
+                  ),
+                ),
                 if (LocationService.isLocationSupported)
                   ListTile(
                     title: Text(

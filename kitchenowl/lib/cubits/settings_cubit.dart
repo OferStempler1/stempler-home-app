@@ -22,6 +22,8 @@ class SettingsCubit extends Cubit<SettingsState> {
     final listStyle = PreferenceStorage.getInstance().readInt(key: 'listStyle');
     final addItemStyle =
         PreferenceStorage.getInstance().readInt(key: 'addItemStyle');
+    final suggestionCategoryStyle =
+        PreferenceStorage.getInstance().readInt(key: 'suggestionCategoryStyle');
     final recentItemsCount =
         PreferenceStorage.getInstance().readInt(key: 'recentItemsCount');
     final accentColor =
@@ -57,6 +59,9 @@ class SettingsCubit extends Cubit<SettingsState> {
       addItemStyle:
           AddItemStyle.values.elementAtOrNull(await addItemStyle ?? 0) ??
               AddItemStyle.chips,
+      suggestionCategoryStyle: SuggestionCategoryStyle.values
+              .elementAtOrNull(await suggestionCategoryStyle ?? 1) ??
+          SuggestionCategoryStyle.color,
       recentItemsCount: await recentItemsCount ?? 9,
       accentColor:
           (await accentColor) != null ? Color((await accentColor)!) : null,
@@ -96,6 +101,12 @@ class SettingsCubit extends Cubit<SettingsState> {
     PreferenceStorage.getInstance()
         .writeInt(key: 'addItemStyle', value: addItemStyle.index);
     emit(state.copyWith(addItemStyle: addItemStyle));
+  }
+
+  void setSuggestionCategoryStyle(SuggestionCategoryStyle style) {
+    PreferenceStorage.getInstance()
+        .writeInt(key: 'suggestionCategoryStyle', value: style.index);
+    emit(state.copyWith(suggestionCategoryStyle: style));
   }
 
   void setRecentItemsCount(int recentItemsCount) {
@@ -232,6 +243,7 @@ class SettingsState extends Equatable {
   final GridSize gridSize;
   final ListStyle listStyle;
   final AddItemStyle addItemStyle;
+  final SuggestionCategoryStyle suggestionCategoryStyle;
   final Color? accentColor;
   final bool recentItemsCategorize;
   final bool restoreLastShoppingList;
@@ -245,6 +257,7 @@ class SettingsState extends Equatable {
     this.gridSize = GridSize.normal,
     this.listStyle = ListStyle.cards,
     this.addItemStyle = AddItemStyle.chips,
+    this.suggestionCategoryStyle = SuggestionCategoryStyle.color,
     this.recentItemsCount = 9,
     this.accentColor,
     this.recentItemsCategorize = false,
@@ -260,6 +273,7 @@ class SettingsState extends Equatable {
     GridSize? gridSize,
     ListStyle? listStyle,
     AddItemStyle? addItemStyle,
+    SuggestionCategoryStyle? suggestionCategoryStyle,
     int? recentItemsCount,
     Nullable<Color>? accentColor,
     bool? recentItemsCategorize,
@@ -274,6 +288,8 @@ class SettingsState extends Equatable {
         gridSize: gridSize ?? this.gridSize,
         listStyle: listStyle ?? this.listStyle,
         addItemStyle: addItemStyle ?? this.addItemStyle,
+        suggestionCategoryStyle:
+            suggestionCategoryStyle ?? this.suggestionCategoryStyle,
         recentItemsCount: recentItemsCount ?? this.recentItemsCount,
         accentColor: (accentColor ?? Nullable(this.accentColor)).value,
         recentItemsCategorize:
@@ -294,6 +310,7 @@ class SettingsState extends Equatable {
         gridSize,
         listStyle,
         addItemStyle,
+        suggestionCategoryStyle,
         recentItemsCount,
         accentColor,
         recentItemsCategorize,

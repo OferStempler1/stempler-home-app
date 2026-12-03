@@ -787,6 +787,13 @@
   "addItemStyle": "Adding items",
   "addItemChips": "List stays in view",
   "addItemPanel": "Floating suggestions",
+  "suggestionCategoryStyle": "Item type in suggestions",
+  "suggestionCategoryNone": "None",
+  "suggestionCategoryColor": "Colour",
+  "suggestionCategoryColorAndName": "Colour + name",
+  "itemNewShort": "New",
+  "itemNoCategory": "Unknown type",
+  "itemOnListShort": "Already on the list",
   "addItemHint": "Type and press Enter; the field clears for the next item",
   "itemQueued": "No connection: {name} will be sent when it is back",
   "@itemQueued": {

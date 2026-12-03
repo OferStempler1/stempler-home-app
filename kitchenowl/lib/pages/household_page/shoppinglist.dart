@@ -5,7 +5,10 @@ import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:kitchenowl/helpers/category_color.dart';
 import 'package:kitchenowl/helpers/list_color.dart';
+import 'package:kitchenowl/item_icons.dart';
+import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/widgets/shopping_list/list_image.dart';
 import 'package:kitchenowl/widgets/shopping_item.dart';
 import 'package:kitchenowl/widgets/symbol_picker.dart';
@@ -428,7 +431,8 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                 clipBehavior: Clip.hardEdge,
                 children: [
                   for (final item in items)
-                    _suggestion(cubit, item, height: chip, chip: true),
+                    _suggestion(cubit, item,
+                        height: chip, chip: true, categories: state.categories),
                 ],
               ),
       ),
@@ -458,7 +462,8 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (final item in items.take(rows))
-                  _suggestion(cubit, item, height: row, chip: false),
+                  _suggestion(cubit, item,
+                      height: row, chip: false, categories: state.categories),
               ],
             ),
           ),
@@ -472,12 +477,39 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     Item item, {
     required double height,
     required bool chip,
+    required List<Category> categories,
   }) {
+    final loc = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
+    final style = context.read<SettingsCubit>().state.suggestionCategoryStyle;
     final onList = item is ShoppinglistItem;
+    final isNew = item.id == null;
+    final category = item.category;
+    // Colour and label by the category; new and unknown items are marked
+    // whatever the setting: new in the "new item" yellow.
+    Color? background, accent;
+    String tag = '';
+    if (isNew) {
+      final c = newItemColors(context);
+      if (style != SuggestionCategoryStyle.none) {
+        background = c.background;
+        accent = c.accent;
+      }
+      tag = style == SuggestionCategoryStyle.colorAndName
+          ? '${loc.itemNewShort} · ${loc.itemNoCategory}'
+          : loc.itemNewShort;
+    } else if (category == null) {
+      if (style == SuggestionCategoryStyle.colorAndName) {
+        tag = loc.itemNoCategory;
+      }
+    } else if (style != SuggestionCategoryStyle.none) {
+      background = categoryTint(context, category, categories);
+      accent = categoryColor(context, category, categories);
+      if (style == SuggestionCategoryStyle.colorAndName) tag = category.name;
+    }
     final description =
         item is ItemWithDescription && !onList ? item.description : '';
-    final label = Text.rich(
+    final name = Text.rich(
       TextSpan(children: [
         TextSpan(text: item.name),
         if (description.isNotEmpty)
@@ -485,24 +517,60 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
             text: ' · $description',
             style: TextStyle(color: scheme.onSurfaceVariant),
           ),
+        // A chip has no second line: its tag follows the name.
+        if (chip && tag.isNotEmpty)
+          TextSpan(
+            text: '  $tag',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: accent ?? scheme.onSurfaceVariant,
+            ),
+          ),
       ]),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(fontSize: 18),
+      style: TextStyle(fontSize: chip ? 18 : 19, fontWeight: FontWeight.w600),
     );
+    final label = chip || tag.isEmpty && !onList
+        ? name
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              name,
+              Text(
+                [tag, if (onList) loc.itemOnListShort]
+                    .where((s) => s.isNotEmpty)
+                    .join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: accent ?? scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          );
+    final icon = ItemIcons.get(item);
     final mark = onList
         ? Icon(Icons.check_rounded, size: 20, color: scheme.primary)
-        : item.id == null
-            ? Icon(Icons.add_rounded, size: 20, color: scheme.primary)
+        : isNew
+            ? Icon(Icons.add_rounded, size: 20, color: accent ?? scheme.primary)
             : null;
 
     return Semantics(
       button: true,
       child: Material(
-        color: chip
-            ? (onList ? scheme.primaryContainer : scheme.surfaceContainerHigh)
-            : Colors.transparent,
-        shape: chip ? const StadiumBorder() : null,
+        color:
+            background ?? (chip ? scheme.surfaceContainerHigh : scheme.surface),
+        shape: chip
+            ? StadiumBorder(
+                side: onList
+                    ? BorderSide(color: scheme.primary, width: 2)
+                    : BorderSide.none,
+              )
+            : null,
         child: InkWell(
           customBorder: chip ? const StadiumBorder() : null,
           onTap: () => _add(cubit, item),
@@ -520,6 +588,12 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
               mainAxisSize: chip ? MainAxisSize.min : MainAxisSize.max,
               children: [
                 if (mark != null) ...[mark, const SizedBox(width: 6)],
+                if (icon != null) ...[
+                  Icon(icon,
+                      size: chip ? 20 : 24,
+                      color: accent ?? scheme.onSurfaceVariant),
+                  SizedBox(width: chip ? 6 : 12),
+                ],
                 chip ? Flexible(child: label) : Expanded(child: label),
               ],
             ),

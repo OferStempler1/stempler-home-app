@@ -11,6 +11,14 @@ enum AddItemStyle {
   panel,
 }
 
+/// What a suggestion shows of its category: nothing, its colour, or its
+/// colour and name. An item of no known category is marked either way.
+enum SuggestionCategoryStyle {
+  none,
+  color,
+  colorAndName,
+}
+
 enum ListStyle {
   minimalist,
   cards,
