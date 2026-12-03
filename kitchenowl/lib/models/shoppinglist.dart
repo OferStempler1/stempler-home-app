@@ -1,7 +1,9 @@
 import 'dart:math';
 
 import 'package:kitchenowl/models/item.dart';
+import 'package:collection/collection.dart';
 import 'package:kitchenowl/models/model.dart';
+import 'package:kitchenowl/models/user.dart';
 
 class ShoppingList extends Model {
   final int? id;
@@ -10,6 +12,8 @@ class ShoppingList extends Model {
   final List<ShoppinglistItem> items;
   final List<ItemWithDescription> recentItems;
   final List<ShoppingListLocation> locations;
+  final DateTime? updatedAt;
+  final User? updatedBy;
 
   const ShoppingList({
     this.id,
@@ -18,6 +22,8 @@ class ShoppingList extends Model {
     this.items = const [],
     this.recentItems = const [],
     this.locations = const [],
+    this.updatedAt,
+    this.updatedBy,
   });
 
   factory ShoppingList.fromJson(Map<String, dynamic> map) {
@@ -43,6 +49,11 @@ class ShoppingList extends Model {
       items: items,
       recentItems: recentItems,
       locations: locations,
+      updatedAt: map['updated_at'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(map['updated_at'], isUtc: true)
+          : null,
+      updatedBy:
+          map['updated_by'] != null ? User.fromJson(map['updated_by']) : null,
     );
   }
 
@@ -60,10 +71,13 @@ class ShoppingList extends Model {
         items: items ?? this.items,
         recentItems: recentItems ?? this.recentItems,
         locations: locations ?? this.locations,
+        updatedAt: updatedAt,
+        updatedBy: updatedBy,
       );
 
   @override
-  List<Object?> get props => [id, name, icon, items, recentItems, locations];
+  List<Object?> get props =>
+      [id, name, icon, items, recentItems, locations, updatedAt, updatedBy];
 
   @override
   // Sent only when set: servers without symbols reject the field.
@@ -83,7 +97,31 @@ class ShoppingList extends Model {
       "id": id,
       "items": items.map((e) => e.toJsonWithId()).toList(),
       "recentItems": recentItems.map((e) => e.toJsonWithId()).toList(),
+      if (updatedAt != null) "updated_at": updatedAt!.millisecondsSinceEpoch,
+      if (updatedBy != null)
+        "updated_by": {
+          "id": updatedBy!.id,
+          "name": updatedBy!.name,
+          "username": updatedBy!.username,
+          "photo": updatedBy!.image,
+        },
     });
+
+  /// The list card's "last change": the server's when it sends one, else the
+  /// newest item's addition (older servers). [byName] or [byId] say who.
+  ({DateTime at, String? byName, int? byId})? get lastChange {
+    if (updatedAt != null) {
+      return (at: updatedAt!, byName: updatedBy?.name, byId: null);
+    }
+    final last = items
+        .where((i) => i.createdAt != null)
+        .sortedBy<DateTime>((i) => i.createdAt!)
+        .lastOrNull;
+
+    return last == null
+        ? null
+        : (at: last.createdAt!, byName: null, byId: last.createdById);
+  }
 }
 
 /// A store location (geofence) assigned to a shopping list.

@@ -272,13 +272,11 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                     const SizedBox(height: 8),
                     for (final list in state.shoppinglists.values)
                       Builder(builder: (context) {
-                        final last = list.items
-                            .where((i) => i.createdAt != null)
-                            .sortedBy<DateTime>((i) => i.createdAt!)
-                            .lastOrNull;
-                        final author = members
-                            .firstWhereOrNull((m) => m.id == last?.createdById)
-                            ?.name;
+                        final last = list.lastChange;
+                        final author = last?.byName ??
+                            members
+                                .firstWhereOrNull((m) => m.id == last?.byId)
+                                ?.name;
 
                         return Card(
                           child: ListTile(
@@ -290,8 +288,11 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                               "${list.items.length} ${loc.items}",
                               if (last != null)
                                 [
-                                  if (author != null) loc.addedBy(author),
-                                  dateFormat.format(last.createdAt!.toLocal()),
+                                  if (author != null)
+                                    list.updatedAt != null
+                                        ? loc.changedBy(author)
+                                        : loc.addedBy(author),
+                                  dateFormat.format(last.at.toLocal()),
                                 ].join(" · "),
                             ].join("\n")),
                             trailing: IconButton(

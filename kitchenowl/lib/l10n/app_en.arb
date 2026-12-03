@@ -49,6 +49,14 @@
       }
     }
   },
+  "@changedBy": {
+    "placeholders": {
+      "name": {
+        "example": "Tom",
+        "type": "String"
+      }
+    }
+  },
   "@address": {},
   "@admin": {},
   "@analysingWebsite": {},
@@ -648,6 +656,7 @@
   "addShoppingList": "Add shopping list",
   "addTag": "Add tag",
   "addedBy": "Added by {name}",
+  "changedBy": "Changed by {name}",
   "address": "Address",
   "admin": "Admin",
   "analysingWebsite": "Analysing website...",

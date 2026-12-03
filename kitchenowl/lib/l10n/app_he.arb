@@ -532,6 +532,7 @@
   "addShoppingList": "הוספה לרשימת קניות",
   "addTag": "הוספת תגית",
   "addedBy": "הוסף על ידי {name}",
+  "changedBy": "עודכן על ידי {name}",
   "address": "כתובת",
   "admin": "מנהל מערכת",
   "analysingWebsite": "ניתוח אתר...",
