@@ -147,6 +147,8 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                 },
                 child: SearchTextField(
                   controller: searchController,
+                  labelText:
+                      Nullable(AppLocalizations.of(context)!.searchHintItem),
                   onSearch: (s) => cubit.search(s),
                   onSubmitted: () {
                     final state = cubit.state;

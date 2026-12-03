@@ -81,6 +81,8 @@ class _RecipeListPageState extends State<RecipeListPage> {
                 },
                 child: SearchTextField(
                   controller: searchController,
+                  labelText:
+                      Nullable(AppLocalizations.of(context)!.searchHintRecipe),
                   clearOnSubmit: false,
                   onSearch: (s) => cubit.search(s),
                   textInputAction: TextInputAction.search,

@@ -79,7 +79,7 @@ class _ItemSearchPageState extends State<ItemSearchPage> {
                     cubit.itemSelected(cubit.state.searchResults.first);
                   }
                 },
-                hintText: AppLocalizations.of(context)!.searchHint,
+                hintText: AppLocalizations.of(context)!.searchHintItem,
                 labelText: const Nullable.empty(),
               ),
             ),
