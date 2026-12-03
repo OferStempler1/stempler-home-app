@@ -233,6 +233,7 @@
   },
   "@linkRecipeDescription": {},
   "@list": {},
+  "@lists": {},
   "@lltCreate": {},
   "@lltDelete": {},
   "@lltDeleteConfirmation": {
@@ -489,6 +490,9 @@
   "@setupTitle": {},
   "@share": {},
   "@shoppingList": {},
+  "@shoppingListName": {},
+  "@shoppingListNew": {},
+  "@shoppingListShare": {},
   "@shoppingListContainsEntries": {
     "placeholders": {
       "entriesCount": {
@@ -753,6 +757,7 @@
   "linkNoun": "Link",
   "linkRecipeDescription": "Anyone with the link to this recipe can view it.",
   "list": "List",
+  "lists": "Lists",
   "lltCreate": "Create long-lived token",
   "lltDelete": "Delete long-lived token",
   "lltDeleteConfirmation": "Are you sure you want to delete long-lived token '{token}'? This cannot be undone.",
@@ -906,6 +911,9 @@
   "setupTitle": "Hey there! Ready to shop?",
   "share": "Share",
   "shoppingList": "Shopping list",
+  "shoppingListName": "List name",
+  "shoppingListNew": "New list",
+  "shoppingListShare": "Share list",
   "shoppingListContainsEntries": "{entriesCount, plural, =0{The shopping list contains no items.} =1{The shopping list contains 1 item.} other{The shopping list contains {entriesCount} items.}}",
   "shoppingListDelete": "Delete shopping list",
   "shoppingListDeleteConfirmation": "Are you sure you want to delete {shoppingList}?",

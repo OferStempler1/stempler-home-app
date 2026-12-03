@@ -225,6 +225,7 @@
   },
   "@linkRecipeDescription": {},
   "@list": {},
+  "@lists": {},
   "@lltCreate": {},
   "@lltDelete": {},
   "@lltDeleteConfirmation": {
@@ -394,6 +395,9 @@
   "@setupTitle": {},
   "@share": {},
   "@shoppingList": {},
+  "@shoppingListName": {},
+  "@shoppingListNew": {},
+  "@shoppingListShare": {},
   "@shoppingListContainsEntries": {
     "placeholders": {
       "entriesCount": {
@@ -628,6 +632,7 @@
   "linkNoun": "קישור",
   "linkRecipeDescription": "כל אחד עם קישור למתכון זה יוכל לראותו.",
   "list": "רשימה",
+  "lists": "רשימות",
   "lltCreate": "צור אסימון ארוך-טווח",
   "lltDelete": "מחק אסימון ארוך-טווח",
   "lltDeleteConfirmation": "האם אתה בטוח שתרצה למחוק את אסימון ארוך הטווח '{token}'? פעולה זו אינה הפיכה.",
@@ -737,6 +742,9 @@
   "setupTitle": "היי! מוכן לקניות?",
   "share": "שתף",
   "shoppingList": "רשימת קניות",
+  "shoppingListName": "שם הרשימה",
+  "shoppingListNew": "רשימה חדשה",
+  "shoppingListShare": "שתף רשימה",
   "shoppingListContainsEntries": "ספירת כניסות",
   "shoppingListDelete": "מחק רשימת קניות",
   "shoppingListDeleteConfirmation": "האם אתה בטוח שתרצה למחוק את {shoppingList}?",

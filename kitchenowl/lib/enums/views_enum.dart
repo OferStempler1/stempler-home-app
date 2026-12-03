@@ -32,7 +32,7 @@ enum ViewsEnum {
     final loc = AppLocalizations.of(context)!;
 
     return [
-      loc.list,
+      loc.lists,
       loc.recipes,
       loc.planner,
       loc.balances,

@@ -40,6 +40,24 @@ abstract class Share {
     }
   }
 
+  static Future<void> shareText(BuildContext context, String text) async {
+    final box = context.findRenderObject() as RenderBox?;
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS)) {
+      SharePlus.SharePlus.instance.share(SharePlus.ShareParams(
+        text: text,
+        sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
+      ));
+    } else {
+      Clipboard.setData(ClipboardData(text: text));
+      showSnackbar(
+        context: context,
+        content: Text(AppLocalizations.of(context)!.copied),
+      );
+    }
+  }
+
   static Future<void> shareUri(BuildContext context, Uri uri) async {
     final box = context.findRenderObject() as RenderBox?;
     if (!kIsWeb &&

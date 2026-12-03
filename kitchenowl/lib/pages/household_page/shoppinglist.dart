@@ -6,7 +6,10 @@ import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/settings_cubit.dart';
 import 'package:kitchenowl/cubits/shoppinglist_cubit.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
+import 'package:kitchenowl/helpers/share.dart';
 import 'package:kitchenowl/models/item.dart';
+import 'package:kitchenowl/models/shoppinglist.dart';
+import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/services/location_service.dart';
 import 'package:kitchenowl/widgets/choice_scroll.dart';
@@ -123,6 +126,39 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     }
   }
 
+  Future<void> _addShoppingList(ShoppinglistCubit cubit) async {
+    final name = (await showDialog<String>(
+      context: context,
+      builder: (context) => TextDialog(
+        title: AppLocalizations.of(context)!.shoppingListNew,
+        doneText: AppLocalizations.of(context)!.add,
+        hintText: AppLocalizations.of(context)!.shoppingListName,
+        isInputValid: (s) => s.trim().isNotEmpty,
+      ),
+    ))
+        ?.trim();
+    if (name == null ||
+        !await ApiService.getInstance()
+            .addShoppingList(cubit.household, ShoppingList(name: name))) {
+      return;
+    }
+    await cubit.refresh();
+    final created = cubit.state.shoppinglists.values
+        .where((l) => l.name == name)
+        .sortedBy<num>((l) => l.id ?? 0)
+        .lastOrNull;
+    if (created != null) cubit.setShoppingList(created);
+  }
+
+  void _share(ShoppingList list) => Share.shareText(
+        context,
+        [
+          list.name,
+          ...list.items.map((e) =>
+              e.description.isEmpty ? e.name : "${e.name} (${e.description})"),
+        ].join("\n"),
+      );
+
   @override
   Widget build(BuildContext context) {
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
@@ -167,38 +203,62 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
               bloc: cubit,
               builder: (context, state) {
                 final header = LeftRightWrap(
-                  left: (state.shoppinglists.length < 2)
-                      ? const SizedBox()
-                      : ChoiceScroll(
-                          children: state.shoppinglists.values
-                              .sorted((a, b) =>
-                                  b.items.length.compareTo(a.items.length))
-                              .map(
-                                (shoppinglist) => ShoppingListChoiceChip(
-                                  shoppingList: shoppinglist,
-                                  selected: shoppinglist.id ==
-                                      state.selectedShoppinglistId,
-                                  onSelected: (bool selected) {
-                                    if (selected) {
-                                      cubit.setShoppingList(
-                                        shoppinglist,
-                                      );
-                                    }
-                                  },
-                                ),
-                              )
-                              .toList(),
+                  left: ChoiceScroll(
+                    children: [
+                      ...state.shoppinglists.values
+                          .sorted((a, b) =>
+                              b.items.length.compareTo(a.items.length))
+                          .map(
+                            (shoppinglist) => ShoppingListChoiceChip(
+                              shoppingList: shoppinglist,
+                              selected: shoppinglist.id ==
+                                  state.selectedShoppinglistId,
+                              onSelected: (bool selected) {
+                                if (selected) {
+                                  cubit.setShoppingList(
+                                    shoppinglist,
+                                  );
+                                }
+                              },
+                            ),
+                          ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: ActionChip(
+                          avatar: const Icon(Icons.add),
+                          label: Text(
+                              AppLocalizations.of(context)!.shoppingListNew),
+                          onPressed: () => _addShoppingList(cubit),
                         ),
+                      ),
+                    ],
+                  ),
                   right: Padding(
                     padding: const EdgeInsets.only(right: 16, bottom: 6),
-                    child: TrailingIconTextButton(
-                      onPressed: cubit.incrementSorting,
-                      text: state.sorting == ShoppinglistSorting.alphabetical
-                          ? AppLocalizations.of(context)!.sortingAlphabetical
-                          : state.sorting == ShoppinglistSorting.algorithmic
-                              ? AppLocalizations.of(context)!.sortingAlgorithmic
-                              : AppLocalizations.of(context)!.category,
-                      icon: const Icon(Icons.sort),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.share_rounded),
+                          tooltip:
+                              AppLocalizations.of(context)!.shoppingListShare,
+                          onPressed: state.selectedShoppinglist == null
+                              ? null
+                              : () => _share(state.selectedShoppinglist!),
+                        ),
+                        TrailingIconTextButton(
+                          onPressed: cubit.incrementSorting,
+                          text: state.sorting ==
+                                  ShoppinglistSorting.alphabetical
+                              ? AppLocalizations.of(context)!
+                                  .sortingAlphabetical
+                              : state.sorting == ShoppinglistSorting.algorithmic
+                                  ? AppLocalizations.of(context)!
+                                      .sortingAlgorithmic
+                                  : AppLocalizations.of(context)!.category,
+                          icon: const Icon(Icons.sort),
+                        ),
+                      ],
                     ),
                   ),
                 );
