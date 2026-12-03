@@ -5,6 +5,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/helpers/item_name.dart';
+import 'package:kitchenowl/helpers/default_units.dart';
 import 'package:kitchenowl/helpers/quantity_description.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/household.dart';
@@ -144,6 +145,17 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
 
   Future<void> add(Item item) async {
     final _state = state;
+    // An item added bare gets the unit the family last used for it: once it
+    // is on the list it leaves the history, so this is the only chance.
+    if (item is! ItemWithDescription || item.description.isEmpty) {
+      final unit = previousUnit(
+        item,
+        _state.shoppinglists.values.expand((l) => l.recentItems),
+      );
+      if (unit != null) {
+        item = ItemWithDescription.fromItem(item: item, description: '1 $unit');
+      }
+    }
     addLocally(ShoppinglistItem.fromItem(item: item));
     if (_state is SearchShoppinglistCubitState) {
       emit(_state.toStateWithoutSearch());

@@ -6,6 +6,7 @@ import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/widgets/shopping_list/quantity_stepper.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/helpers/build_context_extension.dart';
+import 'package:kitchenowl/helpers/default_units.dart';
 import 'package:kitchenowl/helpers/url_launcher.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/category.dart';
@@ -111,6 +112,7 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
       extraOption: onList
           ? QuantityStepper(
               description: item.description,
+              defaultUnit: guessUnit(item),
               onSave: (d) => _saveDescription(cubit, household, item, d),
             )
           : extraOption?.call(item),

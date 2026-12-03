@@ -17,10 +17,10 @@ String formatQuantity(String quantity, String unit, String note) {
   return [amount, note.trim()].where((s) => s.isNotEmpty).join(', ');
 }
 
-/// [quantity] plus [delta], never below zero; an empty result means none.
+/// [quantity] (empty means one) plus [delta]; a step below one is ignored.
 String stepQuantity(String quantity, int delta) {
-  final value = (num.tryParse(quantity.replaceAll(',', '.')) ?? 0) + delta;
-  if (value <= 0) return '';
+  final value = (num.tryParse(quantity.replaceAll(',', '.')) ?? 1) + delta;
+  if (value < 1) return quantity.isEmpty ? '1' : quantity;
 
   return value == value.roundToDouble()
       ? value.round().toString()
@@ -51,11 +51,26 @@ String withFlags(String text,
         .where((s) => s.isNotEmpty)
         .join(' ');
 
-/// [description] with its quantity stepped by [delta]; unit, note and flags
-/// are kept. Stepping below one clears the amount.
-String stepDescription(String description, int delta) {
+/// The amount shown for [text]: one [defaultUnit] when it has none.
+({String quantity, String unit, String note}) shownQuantity(
+  String text,
+  String defaultUnit,
+) {
+  final q = parseQuantity(text);
+
+  return (
+    quantity: q.quantity.isEmpty ? '1' : q.quantity,
+    unit: q.unit.isEmpty ? defaultUnit : q.unit,
+    note: q.note,
+  );
+}
+
+/// [description] with its shown quantity stepped by [delta]; unit, note and
+/// flags are kept.
+String stepDescription(String description, int delta,
+    [String defaultUnit = '']) {
   final flags = parseFlags(description);
-  final q = parseQuantity(flags.text);
+  final q = shownQuantity(flags.text, defaultUnit);
 
   return withFlags(
     formatQuantity(stepQuantity(q.quantity, delta), q.unit, q.note),

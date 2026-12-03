@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:kitchenowl/helpers/default_units.dart';
 import 'package:kitchenowl/helpers/quantity_description.dart';
 import 'package:kitchenowl/helpers/text_direction.dart';
 import 'package:kitchenowl/kitchenowl.dart';
@@ -26,6 +27,8 @@ class ItemQuantitySheet extends StatefulWidget {
 class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
   late final TextEditingController quantity, unit, note;
   late bool important, unavailable;
+  // What saving untouched fields would write: means "no change".
+  late final String _initial;
 
   @override
   void initState() {
@@ -33,10 +36,11 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
     final flags = parseFlags(widget.item.description);
     important = flags.important;
     unavailable = flags.unavailable;
-    final parsed = parseQuantity(flags.text);
+    final parsed = shownQuantity(flags.text, guessUnit(widget.item));
     quantity = TextEditingController(text: parsed.quantity);
     unit = TextEditingController(text: parsed.unit);
     note = TextEditingController(text: parsed.note);
+    _initial = _result();
   }
 
   @override
@@ -49,10 +53,17 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
 
   void _step(int delta) => quantity.text = stepQuantity(quantity.text, delta);
 
-  void _save() => Navigator.of(context).pop(withFlags(
-      formatQuantity(quantity.text, unit.text, note.text),
-      important: important,
-      unavailable: unavailable));
+  String _result() => withFlags(
+        formatQuantity(quantity.text, unit.text, note.text),
+        important: important,
+        unavailable: unavailable,
+      );
+
+  void _save() {
+    final result = _result();
+    Navigator.of(context)
+        .pop(result == _initial ? widget.item.description : result);
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kitchenowl/helpers/default_units.dart';
 import 'package:kitchenowl/helpers/quantity_description.dart';
+import 'package:kitchenowl/models/item.dart';
 
 void main() {
   test("Quantity and unit round-trip", () {
@@ -18,10 +20,11 @@ void main() {
     expect(formatQuantity("", "ק״ג", "טרי"), "טרי");
   });
 
-  test("Stepping never goes below zero", () {
-    expect(stepQuantity("", 1), "1");
+  test("Stepping starts at one and stops at one", () {
+    expect(stepQuantity("", 1), "2");
     expect(stepQuantity("2", 1), "3");
-    expect(stepQuantity("1", -1), "");
+    expect(stepQuantity("1", -1), "1");
+    expect(stepQuantity("", -1), "1");
     expect(stepQuantity("1.5", 1), "2.5");
   });
 
@@ -38,11 +41,27 @@ void main() {
   });
 
   test("Stepping a description keeps unit, note and flags", () {
-    expect(stepDescription("", 1), "1");
+    expect(stepDescription("", 1, "ק״ג"), "2 ק״ג");
     expect(stepDescription("2 ק״ג, טרי #חשוב", 1), "3 ק״ג, טרי #חשוב");
-    expect(stepDescription("1 ק״ג #לא_היה", -1), "#לא_היה");
-    expect(stepDescription("טרי", 1), "1, טרי");
+    expect(stepDescription("1 ק״ג #לא_היה", -1), "1 ק״ג #לא_היה");
+    expect(stepDescription("טרי", 1, "יח׳"), "2 יח׳, טרי");
     expect(isDeleted("2 ק״ג #נמחק"), true);
     expect(isDeleted("#נמחקים"), false);
+  });
+
+  test("No amount shows one of the guessed unit", () {
+    const tomato = Item(name: "עגבניות", defaultKey: "tomatoes");
+    expect(shownQuantity("", guessUnit(tomato)),
+        (quantity: "1", unit: "ק״ג", note: ""));
+    expect(guessUnit(const Item(name: "גבינה", defaultKey: "feta")), "גרם");
+    expect(guessUnit(const Item(name: "סבון")), "יח׳");
+    // The family's own habit beats the guess.
+    expect(
+      guessUnit(tomato, const [
+        ItemWithDescription(name: "חלב", description: "2 ליטר"),
+        ItemWithDescription(name: "עגבניות", description: "3 חבילה #חשוב"),
+      ]),
+      "חבילה",
+    );
   });
 }

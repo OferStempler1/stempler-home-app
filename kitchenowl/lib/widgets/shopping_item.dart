@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:kitchenowl/helpers/default_units.dart';
 import 'package:kitchenowl/helpers/quantity_description.dart';
 import 'package:kitchenowl/item_icons.dart';
 import 'package:kitchenowl/kitchenowl.dart';
@@ -37,11 +38,16 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
     final flags = parseFlags(item is ItemWithDescription
         ? (item as ItemWithDescription).description
         : '');
+    // Items on a list always show an amount; the default is only displayed.
+    final shown = shownQuantity(flags.text, guessUnit(item));
+    final text = item is ShoppinglistItem
+        ? formatQuantity(shown.quantity, shown.unit, shown.note)
+        : flags.text;
     final title = flags.important ? '❗ ${item.name}' : item.name;
     final description = [
       if (flags.unavailable)
         '🚫 ${AppLocalizations.of(context)!.itemUnavailable}',
-      flags.text,
+      text,
     ].where((s) => s.isNotEmpty).join(' · ');
     final titleDecoration = struckThrough ? TextDecoration.lineThrough : null;
 

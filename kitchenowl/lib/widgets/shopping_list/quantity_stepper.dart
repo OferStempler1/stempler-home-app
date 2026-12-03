@@ -7,11 +7,13 @@ import 'package:kitchenowl/helpers/quantity_description.dart';
 /// collected and saved once through [onSave].
 class QuantityStepper extends StatefulWidget {
   final String description;
+  final String defaultUnit;
   final void Function(String description) onSave;
 
   const QuantityStepper({
     super.key,
     required this.description,
+    required this.defaultUnit,
     required this.onSave,
   });
 
@@ -37,7 +39,8 @@ class _QuantityStepperState extends State<QuantityStepper> {
   }
 
   void _step(int delta) {
-    setState(() => _description = stepDescription(_description, delta));
+    setState(() => _description =
+        stepDescription(_description, delta, widget.defaultUnit));
     _pending?.cancel();
     _pending = Timer(const Duration(milliseconds: 700), _save);
   }
@@ -49,7 +52,10 @@ class _QuantityStepperState extends State<QuantityStepper> {
 
   @override
   Widget build(BuildContext context) {
-    final quantity = parseQuantity(parseFlags(_description).text).quantity;
+    final quantity =
+        shownQuantity(parseFlags(_description).text, widget.defaultUnit)
+            .quantity;
+    final atOne = (num.tryParse(quantity.replaceAll(',', '.')) ?? 1) <= 1;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -57,13 +63,13 @@ class _QuantityStepperState extends State<QuantityStepper> {
         IconButton(
           visualDensity: VisualDensity.compact,
           tooltip: '-1',
-          onPressed: quantity.isEmpty ? null : () => _step(-1),
+          onPressed: atOne ? null : () => _step(-1),
           icon: const Icon(Icons.remove_rounded),
         ),
         SizedBox(
           width: 28,
           child: Text(
-            quantity.isEmpty ? '–' : quantity,
+            quantity,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium,
           ),
