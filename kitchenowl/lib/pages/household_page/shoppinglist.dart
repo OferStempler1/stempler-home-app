@@ -8,6 +8,7 @@ import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.da
 import 'package:kitchenowl/cubits/settings_cubit.dart';
 import 'package:kitchenowl/cubits/shoppinglist_cubit.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
+import 'package:kitchenowl/helpers/quantity_description.dart';
 import 'package:kitchenowl/helpers/share.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
@@ -28,6 +29,8 @@ class ShoppinglistPage extends StatefulWidget {
 class _ShoppinglistPageState extends State<ShoppinglistPage>
     with WidgetsBindingObserver {
   final TextEditingController searchController = TextEditingController();
+  // "Add mode" is simply the search field having focus.
+  final FocusNode _searchFocus = FocusNode();
   bool _checkingLocation = false;
   // The shopping list whose location the user is currently at and that was
   // already offered/switched to. Reset once the user leaves the location.
@@ -40,6 +43,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _searchFocus.addListener(() => setState(() {}));
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
     searchController.text = cubit.query;
     _showOverview =
@@ -62,6 +66,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     WidgetsBinding.instance.removeObserver(this);
     WakelockPlus.disable();
     searchController.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -195,9 +200,19 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
 
     return PopScope(
-      canPop: _showOverview,
+      canPop: _showOverview &&
+          !_searchFocus.hasFocus &&
+          searchController.text.isEmpty,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _showOverview = true);
+        if (didPop) return;
+        // Back first leaves add mode / the search, then the list.
+        if (_searchFocus.hasFocus || searchController.text.isNotEmpty) {
+          _searchFocus.unfocus();
+          searchController.clear();
+          BlocProvider.of<ShoppinglistCubit>(context).search('');
+        } else {
+          setState(() => _showOverview = true);
+        }
       },
       child: BlocListener<ShoppinglistCubit, ShoppinglistCubitState>(
         bloc: cubit,
@@ -307,6 +322,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                 listener: (context, state) => searchController.clear(),
                 child: SearchTextField(
                   controller: searchController,
+                  focusNode: _searchFocus,
                   labelText:
                       Nullable(AppLocalizations.of(context)!.searchHintItem),
                   onSearch: (s) => cubit.search(s),
@@ -420,20 +436,29 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                         child: child,
                       );
                     },
-                    child: (state is SearchShoppinglistCubitState)
+                    child: (state is SearchShoppinglistCubitState ||
+                            _searchFocus.hasFocus)
                         ? RefreshIndicator(
                             onRefresh: cubit.refresh,
                             child: CustomScrollView(
                               primary: true,
                               slivers: [
-                                SliverItemGridList(
+                                SliverItemGridList<Item>(
                                   isSearch: true,
                                   shoppingListStyle: ShoppingListStyle(
                                     listStyle: settingsState.listStyle,
                                     isList: true,
                                     gridSize: settingsState.gridSize,
                                   ),
-                                  items: state.result,
+                                  // Before anything is typed, add mode offers
+                                  // the list's bought items.
+                                  items: state is SearchShoppinglistCubitState
+                                      ? state.result
+                                      : state.selectedShoppinglist?.recentItems
+                                              .where((e) =>
+                                                  !isDeleted(e.description))
+                                              .toList() ??
+                                          const [],
                                   categories: state.categories,
                                   shoppingList: state.selectedShoppinglist,
                                   onRefresh: () => cubit.refresh(),
@@ -509,6 +534,18 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
               },
             ),
           ),
+          if (!_searchFocus.hasFocus)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _searchFocus.requestFocus,
+                  icon: const Icon(Icons.add),
+                  label: Text(AppLocalizations.of(context)!.itemAddToList),
+                ),
+              ),
+            ),
         ],
       ),
     );

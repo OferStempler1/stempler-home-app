@@ -753,6 +753,7 @@
   "itemsMerge": "Merge items",
   "itemsMergeConfirmation": "Are you sure you want to merge {item} and {other}? This cannot be undone.",
   "itemsOptional": "Optional items",
+  "itemAddToList": "Add item",
   "itemAddNew": "Add “{name}” as a new item",
   "@itemAddNew": {
     "placeholders": {

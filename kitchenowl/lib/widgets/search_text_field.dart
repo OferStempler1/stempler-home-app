@@ -19,11 +19,13 @@ class SearchTextField extends StatefulWidget {
   /// Search dealy in milliseconds.
   /// Set it to 0 to remove the debouncer
   final int searchDelay;
+  final FocusNode? focusNode;
 
   const SearchTextField({
     super.key,
     required this.controller,
     required this.onSearch,
+    this.focusNode,
     this.onSubmitted,
     this.textInputAction,
     this.autofocus = false,
@@ -52,7 +54,7 @@ class _SearchTextFieldState extends State<SearchTextField> {
     widget.controller.addListener(_onControllerChanged);
     _debouncer =
         Debouncer(duration: Duration(milliseconds: widget.searchDelay));
-    focusNode = FocusNode();
+    focusNode = widget.focusNode ?? FocusNode();
     expanded = widget.alwaysExpanded;
     if (!widget.alwaysExpanded) {
       focusNode.addListener(() {
@@ -66,7 +68,7 @@ class _SearchTextFieldState extends State<SearchTextField> {
   @override
   void dispose() {
     widget.controller.removeListener(_onControllerChanged);
-    focusNode.dispose();
+    if (widget.focusNode == null) focusNode.dispose();
     super.dispose();
   }
 
@@ -90,7 +92,7 @@ class _SearchTextFieldState extends State<SearchTextField> {
   @override
   Widget build(BuildContext context) {
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         width: expanded
