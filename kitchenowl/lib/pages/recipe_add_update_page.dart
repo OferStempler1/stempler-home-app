@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kitchenowl/helpers/recipe_share.dart';
 import 'package:kitchenowl/helpers/text_direction.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/household_cubit.dart';
@@ -274,159 +275,161 @@ class _AddUpdateRecipePageState extends State<AddUpdateRecipePage> {
                                 ),
                               ),
                             ),
-                            BlocBuilder<AddUpdateRecipeCubit,
-                                AddUpdateRecipeState>(
-                              bloc: cubit,
-                              buildWhen: (previous, current) =>
-                                  previous.visibility != current.visibility,
-                              builder: (context, state) => Padding(
-                                padding:
-                                    const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: SegmentedButton(
-                                        selected: {state.visibility},
-                                        segments: [
-                                          ButtonSegment(
-                                            value: RecipeVisibility.private,
-                                            icon:
-                                                const Icon(Icons.lock_rounded),
-                                            label: Text(
-                                                AppLocalizations.of(context)!
-                                                    .private),
-                                          ),
-                                          ButtonSegment(
-                                            value: RecipeVisibility.link,
-                                            icon:
-                                                const Icon(Icons.link_rounded),
-                                            label: Text(
-                                                AppLocalizations.of(context)!
-                                                    .linkNoun),
-                                          ),
-                                          ButtonSegment(
-                                            value: RecipeVisibility.public,
-                                            icon: const Icon(
-                                                Icons.public_rounded),
-                                            label: Text(
-                                                AppLocalizations.of(context)!
-                                                    .public),
-                                          ),
-                                        ],
-                                        onSelectionChanged:
-                                            (Set<RecipeVisibility> value) {
-                                          cubit.setVisibility(value.first);
-                                        },
-                                      ),
-                                    ),
-                                    IconButton(
-                                      icon: Icon(Icons.info_outline_rounded),
-                                      onPressed: () => askForConfirmation(
-                                        context: context,
-                                        showCancel: false,
-                                        title: Text(
-                                            AppLocalizations.of(context)!
-                                                .about),
-                                        content: RichText(
-                                          text: TextSpan(
-                                            children: [
-                                              TextSpan(
-                                                text: AppLocalizations.of(
-                                                            context)!
-                                                        .private +
-                                                    " ",
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .bodyMedium
-                                                    ?.copyWith(
-                                                        fontWeight:
-                                                            FontWeight.bold),
-                                              ),
-                                              TextSpan(
-                                                text: AppLocalizations.of(
-                                                            context)!
-                                                        .privateRecipeDescription +
-                                                    "\n\n",
-                                                style: TextStyle(
-                                                  color: Theme.of(context)
-                                                      .textTheme
-                                                      .bodyMedium
-                                                      ?.color
-                                                      ?.withAlpha(204),
-                                                ),
-                                              ),
-                                              TextSpan(
-                                                text: AppLocalizations.of(
-                                                            context)!
-                                                        .linkNoun +
-                                                    " ",
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .bodyMedium
-                                                    ?.copyWith(
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                              ),
-                                              TextSpan(
-                                                text: AppLocalizations.of(
-                                                            context)!
-                                                        .linkRecipeDescription +
-                                                    "\n\n",
-                                                style: TextStyle(
-                                                  color: Theme.of(context)
-                                                      .textTheme
-                                                      .bodyMedium
-                                                      ?.color
-                                                      ?.withAlpha(204),
-                                                ),
-                                              ),
-                                              TextSpan(
-                                                text: AppLocalizations.of(
-                                                            context)!
-                                                        .public +
-                                                    " ",
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .bodyMedium
-                                                    ?.copyWith(
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                              ),
-                                              TextSpan(
-                                                text: AppLocalizations.of(
-                                                        context)!
-                                                    .publicRecipeDescription,
-                                                style: TextStyle(
-                                                  color: Theme.of(context)
-                                                      .textTheme
-                                                      .bodyMedium
-                                                      ?.color
-                                                      ?.withAlpha(204),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
+                            if (canShareRecipes(context, widget.household))
+                              BlocBuilder<AddUpdateRecipeCubit,
+                                  AddUpdateRecipeState>(
+                                bloc: cubit,
+                                buildWhen: (previous, current) =>
+                                    previous.visibility != current.visibility,
+                                builder: (context, state) => Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: SegmentedButton(
+                                          selected: {state.visibility},
+                                          segments: [
+                                            ButtonSegment(
+                                              value: RecipeVisibility.private,
+                                              icon: const Icon(
+                                                  Icons.lock_rounded),
+                                              label: Text(
+                                                  AppLocalizations.of(context)!
+                                                      .private),
+                                            ),
+                                            ButtonSegment(
+                                              value: RecipeVisibility.link,
+                                              icon: const Icon(
+                                                  Icons.link_rounded),
+                                              label: Text(
+                                                  AppLocalizations.of(context)!
+                                                      .linkNoun),
+                                            ),
+                                            ButtonSegment(
+                                              value: RecipeVisibility.public,
+                                              icon: const Icon(
+                                                  Icons.public_rounded),
+                                              label: Text(
+                                                  AppLocalizations.of(context)!
+                                                      .public),
+                                            ),
+                                          ],
+                                          onSelectionChanged:
+                                              (Set<RecipeVisibility> value) {
+                                            cubit.setVisibility(value.first);
+                                          },
                                         ),
-                                        confirmText:
-                                            AppLocalizations.of(context)!.okay,
-                                        confirmBackgroundColor:
-                                            Theme.of(context)
-                                                .colorScheme
-                                                .primary,
-                                        confirmForegroundColor:
-                                            Theme.of(context)
-                                                .colorScheme
-                                                .onPrimary,
                                       ),
-                                      tooltip:
-                                          AppLocalizations.of(context)!.about,
-                                    ),
-                                  ],
+                                      IconButton(
+                                        icon: Icon(Icons.info_outline_rounded),
+                                        onPressed: () => askForConfirmation(
+                                          context: context,
+                                          showCancel: false,
+                                          title: Text(
+                                              AppLocalizations.of(context)!
+                                                  .about),
+                                          content: RichText(
+                                            text: TextSpan(
+                                              children: [
+                                                TextSpan(
+                                                  text: AppLocalizations.of(
+                                                              context)!
+                                                          .private +
+                                                      " ",
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .bodyMedium
+                                                      ?.copyWith(
+                                                          fontWeight:
+                                                              FontWeight.bold),
+                                                ),
+                                                TextSpan(
+                                                  text: AppLocalizations.of(
+                                                              context)!
+                                                          .privateRecipeDescription +
+                                                      "\n\n",
+                                                  style: TextStyle(
+                                                    color: Theme.of(context)
+                                                        .textTheme
+                                                        .bodyMedium
+                                                        ?.color
+                                                        ?.withAlpha(204),
+                                                  ),
+                                                ),
+                                                TextSpan(
+                                                  text: AppLocalizations.of(
+                                                              context)!
+                                                          .linkNoun +
+                                                      " ",
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .bodyMedium
+                                                      ?.copyWith(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
+                                                ),
+                                                TextSpan(
+                                                  text: AppLocalizations.of(
+                                                              context)!
+                                                          .linkRecipeDescription +
+                                                      "\n\n",
+                                                  style: TextStyle(
+                                                    color: Theme.of(context)
+                                                        .textTheme
+                                                        .bodyMedium
+                                                        ?.color
+                                                        ?.withAlpha(204),
+                                                  ),
+                                                ),
+                                                TextSpan(
+                                                  text: AppLocalizations.of(
+                                                              context)!
+                                                          .public +
+                                                      " ",
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .bodyMedium
+                                                      ?.copyWith(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
+                                                ),
+                                                TextSpan(
+                                                  text: AppLocalizations.of(
+                                                          context)!
+                                                      .publicRecipeDescription,
+                                                  style: TextStyle(
+                                                    color: Theme.of(context)
+                                                        .textTheme
+                                                        .bodyMedium
+                                                        ?.color
+                                                        ?.withAlpha(204),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          confirmText:
+                                              AppLocalizations.of(context)!
+                                                  .okay,
+                                          confirmBackgroundColor:
+                                              Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
+                                          confirmForegroundColor:
+                                              Theme.of(context)
+                                                  .colorScheme
+                                                  .onPrimary,
+                                        ),
+                                        tooltip:
+                                            AppLocalizations.of(context)!.about,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
                             BlocBuilder<AddUpdateRecipeCubit,
                                 AddUpdateRecipeState>(
                               bloc: cubit,

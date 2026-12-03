@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fraction/fraction.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kitchenowl/helpers/recipe_share.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/recipe_cubit.dart';
@@ -567,6 +568,40 @@ class _RecipePageState extends State<RecipePage> {
                                 }
                               },
                               icon: const Icon(Icons.edit),
+                            ),
+                          ),
+                        if (!App.isOffline &&
+                            state.isOwningHousehold &&
+                            canShareRecipes(context, state.household))
+                          MenuAnchor(
+                            menuChildren: [
+                              CheckboxMenuButton(
+                                value: isShared(state.recipe),
+                                onChanged: (shared) async {
+                                  if (await setRecipeShared(
+                                      context, state.recipe, shared ?? false)) {
+                                    cubit.setUpdateState(UpdateEnum.updated);
+                                    await cubit.refresh();
+                                  }
+                                },
+                                child: Text(AppLocalizations.of(context)!
+                                    .recipeShareAll),
+                              ),
+                            ],
+                            builder: (context, controller, child) => Padding(
+                              padding: const EdgeInsetsDirectional.only(end: 8),
+                              child: LoadingIconButton(
+                                tooltip: AppLocalizations.of(context)!.more,
+                                variant: state.recipe.image == null ||
+                                        state.recipe.image!.isEmpty ||
+                                        isCollapsed
+                                    ? LoadingIconButtonVariant.standard
+                                    : LoadingIconButtonVariant.filledTonal,
+                                onPressed: () async => controller.isOpen
+                                    ? controller.close()
+                                    : controller.open(),
+                                icon: Icon(Icons.adaptive.more_rounded),
+                              ),
                             ),
                           ),
                         if (!state.isOwningHousehold && !App.isOffline)

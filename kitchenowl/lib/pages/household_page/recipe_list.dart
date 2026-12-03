@@ -1,15 +1,21 @@
-import 'package:collection/collection.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:kitchenowl/app.dart';
+import 'package:kitchenowl/cubits/household_cubit.dart';
+import 'package:kitchenowl/cubits/recipe_browse_cubit.dart';
 import 'package:kitchenowl/cubits/recipe_list_cubit.dart';
+import 'package:kitchenowl/helpers/recipe_share.dart';
 import 'package:kitchenowl/kitchenowl.dart';
-import 'package:kitchenowl/widgets/index_bar.dart';
-import 'package:kitchenowl/widgets/choice_scroll.dart';
+import 'package:kitchenowl/models/member.dart';
+import 'package:kitchenowl/models/recipe.dart';
+import 'package:kitchenowl/models/recipe_filter.dart';
+import 'package:kitchenowl/services/api/api_service.dart';
+import 'package:kitchenowl/services/transaction_handler.dart';
+import 'package:kitchenowl/services/transactions/recipe.dart';
 import 'package:kitchenowl/widgets/recipe_card.dart';
-import 'package:kitchenowl/widgets/recipe_item.dart';
+import 'package:material_ui/material_ui.dart';
 
+/// The recipes tab: every recipe (the household's and the library's) in one
+/// grid, with the search box on top and filter chips under it.
 class RecipeListPage extends StatefulWidget {
   const RecipeListPage({super.key});
 
@@ -19,286 +25,584 @@ class RecipeListPage extends StatefulWidget {
 
 class _RecipeListPageState extends State<RecipeListPage> {
   final TextEditingController searchController = TextEditingController();
-  late final IndexScrollController scrollController;
-  final headerKey = GlobalKey();
-
-  double getRowHeight() {
-    if (!mounted) return 1;
-    if (BlocProvider.of<RecipeListCubit>(context).state.listView) return 56;
-    return ((headerKey.currentContext!.size!.width - 16 - 32) / getRowCount()) /
-        0.67;
-  }
-
-  double getHeaderHeight() {
-    return headerKey.currentContext!.size!.height;
-  }
-
-  int getRowCount() {
-    if (!mounted) return 1;
-    if (BlocProvider.of<RecipeListCubit>(context).state.listView) return 1;
-    // header width - list padding
-    return ((headerKey.currentContext!.size!.width - 16 - 32) / 328).ceil();
-  }
+  late final RecipeListCubit listCubit;
+  late final RecipeBrowseCubit cubit;
 
   @override
   void initState() {
     super.initState();
-    searchController.text = BlocProvider.of<RecipeListCubit>(context).query;
-    scrollController = IndexScrollController(
-      getRowHeight: getRowHeight,
-      getHeaderHeight: getHeaderHeight,
-      getItemRowCount: getRowCount,
+    listCubit = BlocProvider.of<RecipeListCubit>(context);
+    final household = listCubit.household;
+    cubit = RecipeBrowseCubit(
+      fetchPage: (filter, page) =>
+          ApiService.getInstance().browseRecipes(household, filter, page),
+      ownRecipes: () => TransactionHandler.getInstance()
+          .runTransaction(TransactionRecipeGetRecipes(household: household)),
+      isOffline: () => App.isOffline,
     );
   }
 
   @override
   void dispose() {
     searchController.dispose();
-    scrollController.dispose();
+    cubit.close();
     super.dispose();
+  }
+
+  /// Library recipes saved here this visit, so their star turns to "שלי".
+  final Set<int> _saved = {};
+
+  Future<void> _save(Recipe recipe) async {
+    final api = ApiService.getInstance();
+    final (full, _) = await api.getRecipe(recipe);
+    final saved = full == null
+        ? null
+        : await api.addRecipe(
+            listCubit.household,
+            full.copyWith(
+              source: "kitchenowl:///recipe/${recipe.id}",
+              visibility: RecipeVisibility.private,
+            ),
+          );
+    if (!mounted) return;
+    if (saved == null) {
+      showSnackbar(
+        context: context,
+        content: Text(AppLocalizations.of(context)!.error),
+      );
+      return;
+    }
+    setState(() => _saved.add(recipe.id!));
+    listCubit.refresh(); // its listener reloads this grid
   }
 
   @override
   Widget build(BuildContext context) {
-    final cubit = BlocProvider.of<RecipeListCubit>(context);
+    final loc = AppLocalizations.of(context)!;
+    final members = context.select<HouseholdCubit, List<Member>>(
+        (c) => c.state.household.member ?? const []);
 
-    return SafeArea(
-      bottom: false,
-      child: Column(
-        children: [
-          SizedBox(
-            height: 70,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-              child: BlocListener<RecipeListCubit, RecipeListState>(
-                bloc: cubit,
-                // Only when leaving a search: a refresh that ends while the
-                // user is typing a new search must not wipe the text.
-                listenWhen: (previous, current) =>
-                    previous is SearchRecipeListState &&
-                    current is! SearchRecipeListState,
-                listener: (context, state) => searchController.clear(),
-                child: SearchTextField(
-                  controller: searchController,
-                  labelText:
-                      Nullable(AppLocalizations.of(context)!.searchHintRecipe),
-                  clearOnSubmit: false,
-                  onSearch: (s) => cubit.search(s),
-                  textInputAction: TextInputAction.search,
-                  suffix: !App.isOffline
-                      ? IconButton(
-                          onPressed: () => context.go(
-                            "/household/${cubit.household.id}/recipes/discover",
-                            extra: cubit.household,
-                          ),
-                          tooltip: AppLocalizations.of(context)!.discover,
-                          icon: const Icon(
-                            Icons.auto_awesome_rounded,
-                            color: Colors.grey,
-                          ),
-                        )
-                      : null,
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: BlocBuilder<RecipeListCubit, RecipeListState>(
-              bloc: cubit,
-              builder: (context, state) {
-                Widget header = Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 16),
-                  child: TrailingIconTextButton(
-                    onPressed: cubit.toggleView,
-                    text: state.listView
-                        ? AppLocalizations.of(context)!.sortingAlphabetical
-                        : AppLocalizations.of(context)!.grid,
-                    icon: Icon(state.listView
-                        ? Icons.view_agenda_rounded
-                        : Icons.grid_view_rounded),
-                  ),
-                );
-                if (state is! ListRecipeListState ||
-                    state.tags.isEmpty ||
-                    state is SearchRecipeListState) {
-                  header = Align(
-                    key: headerKey,
-                    alignment: Alignment.topRight,
-                    child: header,
-                  );
-                } else {
-                  header = Align(
-                    key: headerKey,
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: LeftRightWrap(
-                        crossAxisSpacing: 6,
-                        left: ChoiceScroll(
-                            children: state.tags
-                                .sorted((a, b) =>
-                                    (state is FilteredListRecipeListState)
-                                        ? (state.selectedTags.contains(a)
-                                                ? 0
-                                                : 1)
-                                            .compareTo(
-                                                state.selectedTags.contains(b)
-                                                    ? 0
-                                                    : 1)
-                                        : 0)
-                                .map((tag) {
-                          return Padding(
-                            key: ValueKey(tag.id),
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: FilterChip(
-                              label: Text(
-                                tag.name,
-                                style: TextStyle(
-                                  color: (state
-                                              is FilteredListRecipeListState) &&
-                                          state.selectedTags.contains(tag)
-                                      ? Theme.of(context).colorScheme.onPrimary
-                                      : null,
-                                ),
-                              ),
-                              selected:
-                                  (state is FilteredListRecipeListState) &&
-                                      state.selectedTags.contains(tag),
-                              selectedColor:
-                                  Theme.of(context).colorScheme.secondary,
-                              onSelected: (bool selected) =>
-                                  cubit.tagSelected(tag, selected),
-                            ),
-                          );
-                        }).toList()),
-                        right: header,
-                      ),
+    return BlocListener<RecipeListCubit, RecipeListState>(
+      bloc: listCubit,
+      // The household's recipes changed (created, scraped, saved): reload.
+      listenWhen: (previous, current) =>
+          current is ListRecipeListState &&
+          (previous is! ListRecipeListState ||
+              previous.recipes != current.recipes),
+      listener: (context, state) => cubit.refresh(),
+      child: BlocBuilder<RecipeBrowseCubit, RecipeBrowseState>(
+        bloc: cubit,
+        builder: (context, state) {
+          final filter = state.filter;
+          return SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+                  child: SearchTextField(
+                    controller: searchController,
+                    labelText: Nullable(loc.searchHintRecipe),
+                    clearOnSubmit: false,
+                    large: true,
+                    textInputAction: TextInputAction.search,
+                    onSearch: (s) async => cubit.setFilter(
+                      cubit.state.filter.copyWith(query: s),
                     ),
-                  );
-                }
-
-                if (state is! ListRecipeListState) {
-                  return Column(
-                    children: [
-                      header,
-                      const Padding(
-                        padding: EdgeInsetsDirectional.only(start: 28, end: 12),
-                        child: ShimmerCard(
-                            trailing: Icon(Icons.arrow_right_rounded)),
-                      ),
-                      const Padding(
-                        padding: EdgeInsetsDirectional.only(start: 28, end: 12),
-                        child: ShimmerCard(
-                            trailing: Icon(Icons.arrow_right_rounded)),
-                      ),
-                      const Padding(
-                        padding: EdgeInsetsDirectional.only(start: 28, end: 12),
-                        child: ShimmerCard(
-                            trailing: Icon(Icons.arrow_right_rounded)),
-                      ),
-                    ],
-                  );
-                }
-                final recipes = state.recipes;
-
-                if (recipes.isEmpty) {
-                  return Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      header,
-                      const Spacer(),
-                      const Icon(Icons.no_food_rounded),
-                      const SizedBox(height: 16),
-                      Text(state is SearchRecipeListState ||
-                              state is FilteredListRecipeListState
-                          ? AppLocalizations.of(context)!.recipeEmptySearch
-                          : AppLocalizations.of(context)!.recipeEmpty),
-                      const Spacer(),
-                    ],
-                  );
-                }
-
-                return RefreshIndicator(
-                  onRefresh: cubit.refresh,
-                  child: Stack(
-                    children: [
-                      CustomScrollView(
-                        controller: scrollController,
-                        slivers: [
-                          SliverToBoxAdapter(child: header),
-                          SliverPadding(
-                            padding: EdgeInsets.only(
-                                left: state is SearchRecipeListState ? 16 : 32,
-                                right: 16),
-                            sliver: state.listView
-                                ? SliverList(
-                                    delegate: SliverChildBuilderDelegate(
-                                      (context, i) => RecipeItemWidget(
-                                        recipe: recipes[i],
-                                        onUpdated: cubit.refresh,
-                                      ),
-                                      childCount: recipes.length,
-                                    ),
-                                  )
-                                : SliverGrid.builder(
-                                    itemCount: recipes.length,
-                                    gridDelegate:
-                                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                                      maxCrossAxisExtent: 328,
-                                      childAspectRatio: 0.67,
-                                    ),
-                                    itemBuilder: (context, i) => RecipeCard(
-                                      key: Key(recipes[i].name),
-                                      recipe: recipes[i],
-                                      onUpdated: cubit.refresh,
-                                    ),
-                                  ),
-                          ),
-                          const SliverSafeArea(
-                            top: false,
-                            sliver: SliverToBoxAdapter(
-                              child: SizedBox.shrink(),
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (state is! SearchRecipeListState)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: IndexBar(
-                            controller: scrollController,
-                            names: recipes.map((r) => r.name).toList(),
-                            indexHintBuilder: (context, tag) {
-                              final colorScheme = Theme.of(context).colorScheme;
-                              return AdaptiveSurface.circular(
-                                size: 50,
-                                elevation: 4,
-                                touch: null,
-                                child: Center(
-                                  child: Text(
-                                    tag,
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w600,
-                                      color: AdaptiveSurface.useGlass(context)
-                                          ? colorScheme.primary
-                                          : colorScheme.onPrimary,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                    ],
                   ),
-                );
-              },
+                ),
+                _FilterChips(
+                  filter: filter,
+                  members: members,
+                  onChanged: cubit.setFilter,
+                ),
+                if (!filter.isEmpty)
+                  _ActiveFilters(
+                    filter: filter,
+                    members: members,
+                    onChanged: cubit.setFilter,
+                  ),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: cubit.refresh,
+                    child: _grid(context, state, members),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
+
+  Widget _grid(
+    BuildContext context,
+    RecipeBrowseState state,
+    List<Member> members,
+  ) {
+    final loc = AppLocalizations.of(context)!;
+    final household = listCubit.household;
+    // Library recipes this household already copied (the copy's source names them).
+    final copied = {
+      ..._saved,
+      for (final r in [...listCubit.recipeList, ...state.recipes])
+        if (r.householdId == household.id &&
+            r.source.startsWith('kitchenowl:///recipe/'))
+          int.tryParse(r.source.substring('kitchenowl:///recipe/'.length)),
+    };
+
+    if (state.loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (state.recipes.isEmpty && state.allLoaded) {
+      return ListView(children: [
+        const SizedBox(height: 64),
+        const Icon(Icons.no_food_rounded, size: 48),
+        const SizedBox(height: 16),
+        Text(
+          state.filter.isEmpty && state.filter.query.isEmpty
+              ? loc.recipeEmpty
+              : loc.recipeEmptySearch,
+          textAlign: TextAlign.center,
+        ),
+        if (!state.filter.isEmpty)
+          Center(
+            child: TextButton(
+              onPressed: () => cubit.setFilter(state.filter.cleared()),
+              child: Text(loc.recipeClearAll),
+            ),
+          ),
+      ]);
+    }
+
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          sliver: SliverGrid.builder(
+            itemCount: state.recipes.length,
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 340,
+              childAspectRatio: 0.62,
+            ),
+            itemBuilder: (context, i) {
+              if (i == state.recipes.length - 1 && !state.allLoaded) {
+                WidgetsBinding.instance
+                    .addPostFrameCallback((_) => cubit.loadMore());
+              }
+              final recipe = state.recipes[i];
+              final ours = recipe.householdId == household.id;
+              final mine = ours || copied.contains(recipe.id);
+              return RecipeCard(
+                key: ValueKey(recipe.id),
+                recipe: recipe,
+                imageFlex: 4,
+                showHousehold: !ours,
+                onUpdated: () => listCubit.refresh(),
+                footer: _CardFooter(
+                  recipe: recipe,
+                  mine: mine,
+                  members: members,
+                  onSave: () => _save(recipe),
+                ),
+              );
+            },
+          ),
+        ),
+        SliverSafeArea(
+          top: false,
+          sliver: SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Center(
+                child: state.failed
+                    ? FilledButton.tonal(
+                        onPressed: cubit.retry,
+                        child: Text(loc.recipeRetry),
+                      )
+                    : !state.allLoaded
+                        ? const CircularProgressIndicator()
+                        : const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
+
+/// Who in the family likes it, and "שלי" or a star that saves a library
+/// recipe to the household.
+class _CardFooter extends StatelessWidget {
+  final Recipe recipe;
+  final bool mine;
+  final List<Member> members;
+  final Future<void> Function() onSave;
+
+  const _CardFooter({
+    required this.recipe,
+    required this.mine,
+    required this.members,
+    required this.onSave,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final likers =
+        members.where((m) => recipe.likedBy.contains(m.id)).take(4).toList();
+
+    return Row(children: [
+      for (final m in likers)
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 2),
+          child: UserCircleAvatar(user: m, radius: 13),
+        ),
+      const Spacer(),
+      if (mine && isShared(recipe))
+        Tooltip(
+          message: loc.recipeShared,
+          child: const Icon(Icons.public_rounded, size: 20),
+        ),
+      if (mine)
+        Chip(
+          visualDensity: VisualDensity.compact,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          label: Text(loc.recipeMine),
+        )
+      else
+        LoadingIconButton(
+          tooltip: loc.recipeSaveToMine,
+          icon: const Icon(Icons.star_border_rounded, size: 28),
+          onPressed: onSave,
+        ),
+    ]);
+  }
+}
+
+/// The filter row: one chip per filter, each opening a sheet of big choices.
+class _FilterChips extends StatelessWidget {
+  final RecipeFilter filter;
+  final List<Member> members;
+  final void Function(RecipeFilter) onChanged;
+
+  const _FilterChips({
+    required this.filter,
+    required this.members,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final chips = <Widget>[
+      _chip(
+        context,
+        label: filter.source == RecipeSource.all
+            ? loc.recipeSource
+            : sourceLabel(loc, filter.source),
+        selected: filter.source != RecipeSource.all,
+        onTap: () async {
+          final picked = await _pickOne<RecipeSource>(
+            context,
+            title: loc.recipeSource,
+            options: {
+              for (final s in RecipeSource.values) s: sourceLabel(loc, s),
+            },
+            selected: filter.source,
+            allowNone: false,
+          );
+          if (picked?.value != null) {
+            onChanged(filter.copyWith(source: picked!.value));
+          }
+        },
+      ),
+      if (members.isNotEmpty)
+        _chip(
+          context,
+          label: loc.recipeLikedBy,
+          selected: filter.likedBy.isNotEmpty,
+          onTap: () async {
+            final picked = await _pickMany<int>(
+              context,
+              title: loc.recipeLikedBy,
+              options: {for (final m in members) m.id: m.name},
+              leading: {
+                for (final m in members)
+                  m.id: UserCircleAvatar(user: m, radius: 18),
+              },
+              selected: filter.likedBy,
+            );
+            if (picked != null) onChanged(filter.copyWith(likedBy: picked));
+          },
+        ),
+      _chip(
+        context,
+        label:
+            filter.time != null ? timeLabel(loc, filter.time!) : loc.recipeTime,
+        selected: filter.time != null,
+        onTap: () async {
+          final picked = await _pickOne<RecipeTime>(
+            context,
+            title: loc.recipeTime,
+            options: {for (final t in RecipeTime.values) t: timeLabel(loc, t)},
+            selected: filter.time,
+          );
+          if (picked != null) {
+            onChanged(filter.copyWith(time: () => picked.value));
+          }
+        },
+      ),
+      _chip(
+        context,
+        label: loc.recipeType,
+        selected: filter.types.isNotEmpty,
+        onTap: () async {
+          final picked = await _pickMany<String>(
+            context,
+            title: loc.recipeType,
+            options: {for (final t in recipeTypes) t: t},
+            selected: filter.types,
+          );
+          if (picked != null) onChanged(filter.copyWith(types: picked));
+        },
+      ),
+      _chip(
+        context,
+        label: filter.kosher != null
+            ? kosherTags[filter.kosher]!
+            : loc.recipeKosher,
+        selected: filter.kosher != null,
+        onTap: () async {
+          final picked = await _pickOne<RecipeKosher>(
+            context,
+            title: loc.recipeKosher,
+            options: Map.of(kosherTags),
+            selected: filter.kosher,
+          );
+          if (picked != null) {
+            onChanged(filter.copyWith(kosher: () => picked.value));
+          }
+        },
+      ),
+      _chip(
+        context,
+        label: sortLabel(loc, filter.sort),
+        icon: Icons.swap_vert_rounded,
+        selected: false,
+        onTap: () async {
+          final picked = await _pickOne<RecipeSort>(
+            context,
+            title: loc.recipeSort,
+            options: {for (final s in RecipeSort.values) s: sortLabel(loc, s)},
+            selected: filter.sort,
+            allowNone: false,
+          );
+          if (picked?.value != null) {
+            onChanged(filter.copyWith(sort: picked!.value));
+          }
+        },
+      ),
+    ];
+
+    return _row(chips);
+  }
+
+  Widget _chip(
+    BuildContext context, {
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+    IconData icon = Icons.expand_more_rounded,
+  }) =>
+      FilterChip(
+        label: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(label),
+          const SizedBox(width: 4),
+          Icon(icon, size: 20),
+        ]),
+        labelStyle: const TextStyle(fontSize: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        showCheckmark: false,
+        selected: selected,
+        onSelected: (_) => onTap(),
+      );
+}
+
+/// The chosen filters as chips with an ✕, and "נקה הכל".
+class _ActiveFilters extends StatelessWidget {
+  final RecipeFilter filter;
+  final List<Member> members;
+  final void Function(RecipeFilter) onChanged;
+
+  const _ActiveFilters({
+    required this.filter,
+    required this.members,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    Widget chip(String label, RecipeFilter without) => InputChip(
+          label: Text(label),
+          onDeleted: () => onChanged(without),
+        );
+
+    return _row([
+      if (filter.source != RecipeSource.all)
+        chip(sourceLabel(loc, filter.source),
+            filter.copyWith(source: RecipeSource.all)),
+      for (final m in members.where((m) => filter.likedBy.contains(m.id)))
+        chip(
+          '${loc.recipeLikedBy} ${m.name}',
+          filter.copyWith(likedBy: {...filter.likedBy}..remove(m.id)),
+        ),
+      if (filter.time != null)
+        chip(timeLabel(loc, filter.time!), filter.copyWith(time: () => null)),
+      for (final t in filter.types)
+        chip(t, filter.copyWith(types: {...filter.types}..remove(t))),
+      if (filter.kosher != null)
+        chip(kosherTags[filter.kosher]!, filter.copyWith(kosher: () => null)),
+      TextButton(
+        onPressed: () => onChanged(filter.cleared()),
+        child: Text(loc.recipeClearAll),
+      ),
+    ]);
+  }
+}
+
+/// A row that scrolls sideways and grows with the text size.
+Widget _row(List<Widget> children) => SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(children: [
+        for (final c in children)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: c,
+          ),
+      ]),
+    );
+
+String timeLabel(AppLocalizations loc, RecipeTime t) => switch (t) {
+      RecipeTime.upTo30 => loc.recipeTimeUpTo30,
+      RecipeTime.upTo60 => loc.recipeTimeUpTo60,
+      RecipeTime.over60 => loc.recipeTimeOver60,
+    };
+
+String sourceLabel(AppLocalizations loc, RecipeSource s) => switch (s) {
+      RecipeSource.all => loc.recipeSourceAll,
+      RecipeSource.mine => loc.recipeMine,
+      RecipeSource.library => loc.recipeSourceLibrary,
+      RecipeSource.community => loc.recipeSourceCommunity,
+    };
+
+String sortLabel(AppLocalizations loc, RecipeSort s) => switch (s) {
+      RecipeSort.newest => loc.recipeSortNewest,
+      RecipeSort.fastest => loc.recipeSortFastest,
+      RecipeSort.loved => loc.recipeSortLoved,
+    };
+
+/// A single choice. Returns null when dismissed, a box holding null for "none".
+Future<({T? value})?> _pickOne<T>(
+  BuildContext context, {
+  required String title,
+  required Map<T, String> options,
+  required T? selected,
+  bool allowNone = true,
+}) =>
+    showModalBottomSheet<({T? value})>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          _sheetTitle(context, title),
+          for (final e in options.entries)
+            _sheetTile(
+              context,
+              label: e.value,
+              selected: e.key == selected,
+              onTap: () => Navigator.pop(context, (value: e.key)),
+            ),
+          if (allowNone && selected != null)
+            _sheetTile(
+              context,
+              label: AppLocalizations.of(context)!.recipeFilterNone,
+              selected: false,
+              onTap: () => Navigator.pop(context, (value: null)),
+            ),
+        ]),
+      ),
+    );
+
+/// Several choices, confirmed with "סיום". Returns null when dismissed.
+Future<Set<T>?> _pickMany<T>(
+  BuildContext context, {
+  required String title,
+  required Map<T, String> options,
+  required Set<T> selected,
+  Map<T, Widget> leading = const {},
+}) {
+  final chosen = {...selected};
+  return showModalBottomSheet<Set<T>>(
+    context: context,
+    useRootNavigator: true,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          _sheetTitle(context, title),
+          for (final e in options.entries)
+            _sheetTile(
+              context,
+              label: e.value,
+              leading: leading[e.key],
+              selected: chosen.contains(e.key),
+              onTap: () => setState(() => chosen.contains(e.key)
+                  ? chosen.remove(e.key)
+                  : chosen.add(e.key)),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+              ),
+              onPressed: () => Navigator.pop(context, chosen),
+              child: Text(AppLocalizations.of(context)!.done),
+            ),
+          ),
+        ]),
+      ),
+    ),
+  );
+}
+
+Widget _sheetTitle(BuildContext context, String title) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+    );
+
+Widget _sheetTile(
+  BuildContext context, {
+  required String label,
+  required bool selected,
+  required VoidCallback onTap,
+  Widget? leading,
+}) =>
+    ListTile(
+      minTileHeight: 60,
+      leading: leading,
+      title: Text(label, style: const TextStyle(fontSize: 18)),
+      trailing: selected
+          ? Icon(Icons.check_rounded,
+              color: Theme.of(context).colorScheme.primary)
+          : null,
+      onTap: onTap,
+    );

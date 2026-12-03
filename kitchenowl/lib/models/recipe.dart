@@ -26,6 +26,9 @@ class Recipe extends Model {
   final int? householdId;
   final bool curated;
 
+  /// Ids of the household members who like it (server `liked_by`).
+  final List<int> likedBy;
+
   /// The household this recipe belongs to, the contained field is not complete and should only be used for external recipes
   final Household? household;
 
@@ -48,6 +51,7 @@ class Recipe extends Model {
     this.householdId,
     this.household,
     this.curated = false,
+    this.likedBy = const [],
   });
 
   factory Recipe.fromJson(Map<String, dynamic> map) {
@@ -96,6 +100,7 @@ class Recipe extends Model {
           ? Household.fromJson(map['household'])
           : null,
       curated: map['server_curated'] ?? false,
+      likedBy: List<int>.from(map['liked_by'] ?? const []),
     );
   }
 
@@ -115,6 +120,7 @@ class Recipe extends Model {
     Set<DateTime>? plannedCookingDates,
     int? householdId,
     bool? curated,
+    List<int>? likedBy,
   }) =>
       Recipe(
         id: id,
@@ -128,6 +134,7 @@ class Recipe extends Model {
         yields: yields ?? this.yields,
         source: source ?? this.source,
         curated: curated ?? this.curated,
+        likedBy: likedBy ?? this.likedBy,
         imageHash: imageHash,
         image: image ?? this.image,
         tags: tags ?? this.tags,
@@ -170,6 +177,7 @@ class Recipe extends Model {
         householdId,
         household,
         curated,
+        likedBy,
       ];
 
   @override

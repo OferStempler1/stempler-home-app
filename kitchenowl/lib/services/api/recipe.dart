@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/recipe.dart';
+import 'package:kitchenowl/models/recipe_filter.dart';
 import 'package:kitchenowl/models/recipe_scrape.dart';
 import 'package:kitchenowl/models/recipe_suggestions.dart';
 import 'package:kitchenowl/models/tag.dart';
@@ -20,6 +21,29 @@ extension RecipeApi on ApiService {
       timeout: _TIMEOUT_GET_RECIPES,
     );
     if (res.statusCode != 200) return null;
+
+    final body = List.from(jsonDecode(res.body));
+
+    return body.map((e) => Recipe.fromJson(e)).toList();
+  }
+
+  /// One page of the household's recipes and the library, filtered and
+  /// ordered by the server (track M). Null while the route isn't live;
+  /// throws when the server fails.
+  Future<List<Recipe>?> browseRecipes(
+    Household household,
+    RecipeFilter filter,
+    int page,
+  ) async {
+    final res = await get(
+      '${householdPath(household)}$baseRoute/browse',
+      queryParameters: filter.toQuery(page),
+      timeout: _TIMEOUT_GET_RECIPES,
+    );
+    if (res.statusCode == 404) return null; // the route isn't live yet
+    if (res.statusCode != 200) {
+      throw Exception('browse failed: ${res.statusCode}');
+    }
 
     final body = List.from(jsonDecode(res.body));
 

@@ -7,6 +7,7 @@ import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/recipe.dart';
+import 'package:kitchenowl/models/recipe_filter.dart';
 import 'package:kitchenowl/services/storage/storage.dart';
 import 'package:kitchenowl/helpers/responsive.dart';
 import 'package:transparent_image/transparent_image.dart';
@@ -22,6 +23,9 @@ class RecipeCard extends StatelessWidget {
   final double? width;
   final int imageFlex;
 
+  /// Shown at the bottom of the card, in place of the household row.
+  final Widget? footer;
+
   const RecipeCard({
     super.key,
     required this.recipe,
@@ -32,6 +36,7 @@ class RecipeCard extends StatelessWidget {
     this.showHousehold = false,
     this.width,
     this.imageFlex = 5,
+    this.footer,
   });
 
   @override
@@ -123,11 +128,11 @@ class RecipeCard extends StatelessWidget {
                               .onSecondaryContainer,
                         ),
                       ),
-                    if (recipe.time > 0)
+                    if (recipeMinutes(recipe) > 0)
                       Padding(
                         padding: const EdgeInsets.all(8),
                         child: Align(
-                          alignment: Alignment.topLeft,
+                          alignment: AlignmentDirectional.topEnd,
                           child: AdaptiveSurface.useGlass(context)
                               ? AdaptiveSurface(
                                   cornerRadius: 8,
@@ -151,7 +156,7 @@ class RecipeCard extends StatelessWidget {
                                         ),
                                         const SizedBox(width: 6),
                                         Text(
-                                          "${recipe.time} min",
+                                          "${recipeMinutes(recipe)} ${AppLocalizations.of(context)!.minutesAbbrev}",
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: Theme.of(context)
@@ -165,7 +170,7 @@ class RecipeCard extends StatelessWidget {
                               : Chip(
                                   avatar: const Icon(Icons.timer_rounded),
                                   label: Text(
-                                    "${recipe.time} min",
+                                    "${recipeMinutes(recipe)} ${AppLocalizations.of(context)!.minutesAbbrev}",
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style:
@@ -189,11 +194,12 @@ class RecipeCard extends StatelessWidget {
                         ShaderMask(
                           shaderCallback: (rect) {
                             return const LinearGradient(
-                              begin: Alignment(.7, 0),
-                              end: Alignment.centerRight,
+                              begin: AlignmentDirectional(.7, 0),
+                              end: AlignmentDirectional.centerEnd,
                               colors: [Colors.black, Colors.transparent],
                             ).createShader(
                               Rect.fromLTRB(0, 0, rect.width, rect.height),
+                              textDirection: Directionality.of(context),
                             );
                           },
                           blendMode: BlendMode.dstIn,
@@ -204,7 +210,8 @@ class RecipeCard extends StatelessWidget {
                               children: recipe.tags
                                   .map((e) => Padding(
                                         padding:
-                                            const EdgeInsets.only(right: 4),
+                                            const EdgeInsetsDirectional.only(
+                                                end: 4),
                                         child: Chip(
                                           materialTapTargetSize:
                                               MaterialTapTargetSize.shrinkWrap,
@@ -229,7 +236,10 @@ class RecipeCard extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodyLarge,
                       ),
                       const Spacer(),
-                      if (showHousehold && recipe.household != null)
+                      if (footer != null) footer!,
+                      if (footer == null &&
+                          showHousehold &&
+                          recipe.household != null)
                         Row(
                           children: [
                             HouseholdCircleAvatar(
