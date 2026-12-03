@@ -77,7 +77,10 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               UserCircleAvatar(user: author, radius: 11),
-              if (extraOption != null) extraOption!,
+              if (extraOption != null) ...[
+                const SizedBox(width: 12),
+                extraOption!,
+              ],
             ],
           );
 
