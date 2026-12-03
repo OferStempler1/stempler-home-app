@@ -80,24 +80,34 @@ class SliverShopinglistItemView extends StatelessWidget {
       }
       main = grids;
     }
+    final bought = shoppingList?.recentItems
+            .take(App.settings.recentItemsCount)
+            .toList() ??
+        <ItemWithDescription>[];
+
     return SliverMainAxisGroup(slivers: [
       if (main is List) ...main,
       if (main is! List) main,
-      if (((shoppingList?.recentItems.isNotEmpty ?? false) &&
-              (App.settings.recentItemsCount > 0)) ||
-          isLoading)
+      if (bought.isNotEmpty || isLoading)
+        // Bought items are the server's recent items: newest first, but
+        // without the time they were bought, so no grouping by trip.
         SliverCategoryItemGridList<ItemWithDescription>(
-          name: '${AppLocalizations.of(context)!.itemsRecent}:',
-          items: shoppingList?.recentItems
-                  .take(App.settings.recentItemsCount)
-                  .toList() ??
-              [],
+          name: AppLocalizations.of(context)!.itemsBought(bought.length),
+          items: bought,
+          startCollapsed: true,
           onPressed: onRecentPressed,
           categories: categories,
           shoppingList: shoppingList,
           onRefresh: onRefresh,
           isLoading: isLoading,
-          shoppingListStyle: shoppingListStyle,
+          shoppingListStyle: ShoppingListStyle(
+            listStyle: shoppingListStyle.listStyle,
+            isList: shoppingListStyle.isList,
+            gridSize: shoppingListStyle.gridSize,
+            allRaised: shoppingListStyle.allRaised,
+            advancedItemView: shoppingListStyle.advancedItemView,
+            struckThrough: true,
+          ),
           splitByCategories: App.settings.recentItemsCategorize &&
               !(sorting != ShoppinglistSorting.category ||
                   isLoading && (shoppingList?.items.isEmpty ?? false)),

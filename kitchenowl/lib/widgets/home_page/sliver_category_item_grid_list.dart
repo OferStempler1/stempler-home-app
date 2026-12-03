@@ -21,6 +21,7 @@ class SliverCategoryItemGridList<T extends Item> extends StatefulWidget {
   final Widget Function(T)? extraOption;
   final bool isSubTitle;
   final bool splitByCategories;
+  final bool startCollapsed;
   final ShoppingListStyle shoppingListStyle;
 
   const SliverCategoryItemGridList({
@@ -37,6 +38,7 @@ class SliverCategoryItemGridList<T extends Item> extends StatefulWidget {
     this.extraOption,
     this.isSubTitle = false,
     this.splitByCategories = false,
+    this.startCollapsed = false,
     this.shoppingListStyle = const ShoppingListStyle(),
   });
 
@@ -93,6 +95,7 @@ class _SliverCategoryItemGridListState<T extends Item>
       ));
 
     return SliverExpansionTile(
+      startCollapsed: widget.startCollapsed,
       title: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Text(
