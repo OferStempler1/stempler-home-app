@@ -1,4 +1,4 @@
-import 'package:fraction/fraction.dart';
+import 'package:kitchenowl/helpers/recipe_yields.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/model.dart';
 import 'package:kitchenowl/models/tag.dart';
@@ -151,16 +151,15 @@ class Recipe extends Model {
         household: this.household,
       );
 
-  Recipe withYields(int? yields) {
-    // A recipe without servings (yields 0) cannot be scaled: Fraction(x, 0)
-    // throws, e.g. when the planner opens it with the plan's yields.
-    if (yields == null || yields <= 0 || this.yields <= 0) return this;
-    if (yields == this.yields) return this;
+  /// The recipe for [yields] (may be ½ or 1.5). One without servings
+  /// (yields 0) counts as written for 1, so it can still be doubled.
+  Recipe withYields(num? yields) {
+    if (yields == null || yields <= 0) return this;
+    if (yields == baseYields(this.yields)) return this;
+    final factor = yieldsFactor(yields.toDouble(), this.yields);
 
     return copyWith(
-      items: items
-          .map((item) => item.withFactor(Fraction(yields, this.yields)))
-          .toList(),
+      items: items.map((item) => item.withFactor(factor)).toList(),
     );
   }
 

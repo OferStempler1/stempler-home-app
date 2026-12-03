@@ -854,5 +854,11 @@
   "yes": "כן",
   "yesterday": "אתמול",
   "yields": "הגשות",
-  "you": "את/ה"
+  "you": "את/ה",
+  "recipeYieldsFor": "מתכון ל-",
+  "recipeYieldsTimes": "פי",
+  "recipeAddIngredients": "הוסף מצרכים לרשימה",
+  "recipeAddNumberToList": "הוסף {number} מצרכים לרשימה",
+  "recipeAddedToList": "נוספו לרשימה {list}",
+  "recipeOpenList": "פתח רשימה"
 }

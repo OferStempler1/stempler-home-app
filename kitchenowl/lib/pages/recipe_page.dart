@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:fraction/fraction.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kitchenowl/helpers/recipe_share.dart';
+import 'package:kitchenowl/helpers/recipe_yields.dart';
+import 'package:kitchenowl/router.dart';
+import 'package:kitchenowl/widgets/recipe/add_ingredients_sheet.dart';
+import 'package:kitchenowl/widgets/recipe/yields_stepper.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/recipe_cubit.dart';
@@ -11,7 +14,6 @@ import 'package:kitchenowl/helpers/share.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/recipe.dart';
-import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/pages/recipe_add_update_page.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/pages/recipe_cooking_page.dart';
@@ -55,6 +57,23 @@ class _RecipePageState extends State<RecipePage> {
       widget.household,
       widget.recipe,
       widget.selectedYields,
+    );
+  }
+
+  Future<void> _addIngredients(RecipeState state) async {
+    final list = await showAddIngredientsSheet(context, cubit);
+    if (list == null || !mounted) return;
+    final loc = AppLocalizations.of(context)!;
+    showSnackbar(
+      context: context,
+      width: null,
+      duration: const Duration(seconds: 5),
+      content: Text(loc.recipeAddedToList(list.name)),
+      action: SnackBarAction(
+        label: loc.recipeOpenList,
+        onPressed: () => router
+            .go('/household/${state.household!.id}/items?list=${list.id}'),
+      ),
     );
   }
 
@@ -197,25 +216,15 @@ class _RecipePageState extends State<RecipePage> {
 
             final right = SliverWithPinnedFooter(
               sliver: SliverMainAxisGroup(slivers: [
-                if (state.recipe.yields > 0)
+                if (state.recipe.items.isNotEmpty)
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                     sliver: SliverToBoxAdapter(
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              AppLocalizations.of(context)!.yields,
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                          ),
-                          NumberSelector(
-                            value: state.selectedYields ?? state.recipe.yields,
-                            setValue: cubit.setSelectedYields,
-                            defaultValue: state.recipe.yields,
-                            lowerBound: 1,
-                          ),
-                        ],
+                      child: YieldsStepper(
+                        value: state.selectedYields ??
+                            baseYields(state.recipe.yields).toDouble(),
+                        yields: state.recipe.yields,
+                        onChanged: cubit.setSelectedYields,
                       ),
                     ),
                   ),
@@ -269,58 +278,12 @@ class _RecipePageState extends State<RecipePage> {
                         state.recipe.items.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: LoadingElevatedButton(
-                                onPressed: state.selectedItems.isEmpty
-                                    ? null
-                                    : cubit.addItemsToList,
-                                child: Text(
-                                  AppLocalizations.of(context)!
-                                      .addNumberIngredients(
-                                    state.selectedItems.length,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (state.shoppingLists.length > 1)
-                              Padding(
-                                padding: const EdgeInsets.only(left: 8),
-                                child: LoadingElevatedButton(
-                                  onPressed: state.selectedItems.isEmpty
-                                      ? null
-                                      : () async {
-                                          ShoppingList? list =
-                                              await showDialog<ShoppingList>(
-                                            context: context,
-                                            builder: (context) => SelectDialog(
-                                              title:
-                                                  AppLocalizations.of(context)!
-                                                      .addNumberIngredients(
-                                                          state.selectedItems
-                                                              .length),
-                                              cancelText:
-                                                  AppLocalizations.of(context)!
-                                                      .cancel,
-                                              options: state.shoppingLists
-                                                  .map(
-                                                    (e) => SelectDialogOption(
-                                                      e,
-                                                      e.name,
-                                                    ),
-                                                  )
-                                                  .toList(),
-                                            ),
-                                          );
-                                          if (list != null) {
-                                            await cubit.addItemsToList(list);
-                                          }
-                                        },
-                                  child: const Icon(Icons.shopping_bag_rounded),
-                                ),
-                              ),
-                          ],
+                        child: ElevatedButton.icon(
+                          icon: const Icon(Icons.add_shopping_cart_rounded),
+                          label: Text(
+                            AppLocalizations.of(context)!.recipeAddIngredients,
+                          ),
+                          onPressed: () => _addIngredients(state),
                         ),
                       ),
                     if (!App.isOffline &&
@@ -396,12 +359,10 @@ class _RecipePageState extends State<RecipePage> {
                             Expanded(
                               child: LoadingElevatedButton(
                                 child: Text(
-                                  state.selectedYields != null &&
-                                          state.selectedYields !=
-                                              state.recipe.yields
+                                  state.plannerYields != null
                                       ? AppLocalizations.of(context)!
                                           .addRecipeToPlanner(
-                                          state.selectedYields!,
+                                          state.plannerYields!,
                                         )
                                       : AppLocalizations.of(context)!
                                           .addRecipeToPlannerShort,
@@ -526,14 +487,7 @@ class _RecipePageState extends State<RecipePage> {
                                   builder: (context) => RecipeCookingPage(
                                     recipe: state.dynamicRecipe,
                                     initialTextScaleFactor: textScaleFactor,
-                                    recipeScaleFactor:
-                                        state.selectedYields != null &&
-                                                state.recipe.yields > 0 &&
-                                                state.recipe.yields !=
-                                                    state.selectedYields
-                                            ? Fraction(state.selectedYields!,
-                                                state.recipe.yields)
-                                            : null,
+                                    recipeScaleFactor: state.scaleFactor,
                                   ),
                                 ));
                               },

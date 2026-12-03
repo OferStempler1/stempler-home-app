@@ -19,6 +19,7 @@ import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/pages/settings_household/household_settings_shoppinglist_page.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/kitchenowl.dart';
+import 'package:kitchenowl/router.dart';
 import 'package:kitchenowl/services/location_service.dart';
 import 'package:kitchenowl/widgets/shopping_list/sliver_shopinglist_item_view.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -65,6 +66,22 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     });
     _showOverview =
         !BlocProvider.of<SettingsCubit>(context).state.restoreLastShoppingList;
+    // "Open list" after adding a recipe's ingredients (?list=<id>).
+    final listId = int.tryParse(router.state.uri.queryParameters['list'] ?? '');
+    if (listId != null) {
+      _showOverview = false;
+      final known = cubit.state.shoppinglists[listId];
+      if (known != null) {
+        cubit.setShoppingList(known);
+        cubit.refresh();
+      } else {
+        // A list made in the sheet: known once the lists are fetched again.
+        cubit.refresh().then((_) {
+          final list = cubit.state.shoppinglists[listId];
+          if (list != null) cubit.setShoppingList(list);
+        });
+      }
+    }
     if (BlocProvider.of<SettingsCubit>(context).state.shoppingListKeepAwake) {
       WakelockPlus.enable();
     }

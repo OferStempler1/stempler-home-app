@@ -1,6 +1,8 @@
 import 'package:collection/collection.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fraction/fraction.dart';
+import 'package:kitchenowl/helpers/recipe_yields.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/models/household.dart';
@@ -18,16 +20,16 @@ import 'package:kitchenowl/services/transactions/shoppinglist.dart';
 class RecipeCubit extends Cubit<RecipeState> {
   final TransactionHandler _transactionHandler;
 
-  RecipeCubit(Household? household, Recipe recipe, int? selectedYields)
+  RecipeCubit(Household? household, Recipe recipe, num? selectedYields)
       : this.forTesting(TransactionHandler.getInstance(), household, recipe,
             selectedYields);
 
   RecipeCubit.forTesting(TransactionHandler transactionHandler,
-      Household? household, Recipe recipe, int? selectedYields)
+      Household? household, Recipe recipe, num? selectedYields)
       : _transactionHandler = transactionHandler,
         super(RecipeState(
           recipe: recipe,
-          selectedYields: selectedYields,
+          selectedYields: selectedYields?.toDouble(),
           household: household,
         )) {
     refresh();
@@ -41,7 +43,7 @@ class RecipeCubit extends Cubit<RecipeState> {
     emit(state.copyWith(selectedItems: selectedItems));
   }
 
-  void setSelectedYields(int selectedYields) {
+  void setSelectedYields(double selectedYields) {
     emit(state.copyWith(
       selectedYields: selectedYields,
     ));
@@ -90,25 +92,28 @@ class RecipeCubit extends Cubit<RecipeState> {
     emit(RecipeState(
       recipe: recipe,
       updateState: state.updateState,
-      selectedYields: state.selectedYields ?? recipe.yields,
+      selectedYields:
+          state.selectedYields ?? baseYields(recipe.yields).toDouble(),
       shoppingLists: shoppingLists != null ? await shoppingLists : const [],
       household: (await household) ?? state.household,
       inHouseholdRecipe: inHouseholdRecipe,
     ));
   }
 
-  Future<void> addItemsToList([ShoppingList? shoppingList]) async {
+  /// Adds [items] (default: the ticked ones, scaled) to [shoppingList].
+  Future<void> addItemsToList(
+      [ShoppingList? shoppingList, List<RecipeItem>? items]) async {
     shoppingList ??= state.household?.defaultShoppingList;
     if (shoppingList != null) {
       await _transactionHandler
           .runTransaction(TransactionShoppingListAddRecipeItems(
         household: state.household!,
         shoppinglist: shoppingList,
-        items: state.dynamicRecipe.items
-            .where((item) => state.selectedItems.contains(item.name))
-            .toList(),
+        items: items ??
+            state.dynamicRecipe.items
+                .where((item) => state.selectedItems.contains(item.name))
+                .toList(),
       ));
-      emit(state.copyWith(selectedItems: {}));
     }
   }
 
@@ -120,11 +125,8 @@ class RecipeCubit extends Cubit<RecipeState> {
         recipePlan: RecipePlan(
           recipe: state.recipe,
           cookingDate: cookingDate,
-          yields: state.selectedYields != null &&
-                  state.recipe.yields != state.selectedYields &&
-                  state.selectedYields! > 0
-              ? state.selectedYields
-              : null,
+          // The planner keeps whole servings.
+          yields: state.plannerYields,
         ),
       ));
       if (updateOnAdd) setUpdateState(UpdateEnum.updated);
@@ -151,7 +153,7 @@ final class RecipeState extends Equatable {
   final Set<String> selectedItems;
   final Recipe recipe;
   final Recipe dynamicRecipe;
-  final int? selectedYields;
+  final double? selectedYields;
   final UpdateEnum updateState;
   final List<ShoppingList> shoppingLists;
   final Household? household;
@@ -170,7 +172,7 @@ final class RecipeState extends Equatable {
   RecipeState({
     required this.recipe,
     this.updateState = UpdateEnum.unchanged,
-    int? selectedYields,
+    double? selectedYields,
     this.shoppingLists = const [],
     this.household,
     this.inHouseholdRecipe,
@@ -182,7 +184,7 @@ final class RecipeState extends Equatable {
   RecipeState copyWith({
     Recipe? recipe,
     Set<String>? selectedItems,
-    int? selectedYields,
+    double? selectedYields,
     UpdateEnum? updateState,
     List<ShoppingList>? shoppingLists,
     Household? household,
@@ -209,6 +211,19 @@ final class RecipeState extends Equatable {
         household,
         inHouseholdRecipe,
       ];
+
+  /// Shown for another amount than the recipe is written for.
+  bool get isScaled =>
+      selectedYields != null &&
+      selectedYields! > 0 &&
+      selectedYields != baseYields(recipe.yields);
+
+  Fraction? get scaleFactor =>
+      isScaled ? yieldsFactor(selectedYields!, recipe.yields) : null;
+
+  /// The planner keeps whole servings.
+  int? get plannerYields =>
+      isScaled ? selectedYields!.round().clamp(1, 999) : null;
 
   bool get isOwningHousehold =>
       household != null && recipe.householdId == household!.id;

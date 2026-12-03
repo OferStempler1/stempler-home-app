@@ -86,12 +86,9 @@ class RecipeCubitItemMarkdownBuilder extends MarkdownElementBuilder {
               );
 
               String? overridenDescription = element.attributes["description"];
-              if (overridenDescription != null &&
-                  state.recipe.yields != 0 &&
-                  state.selectedYields != null &&
-                  state.recipe.yields != state.selectedYields) {
-                overridenDescription = StringScaler.scale(overridenDescription,
-                    Fraction(state.selectedYields!, state.recipe.yields));
+              if (overridenDescription != null && state.isScaled) {
+                overridenDescription = StringScaler.scale(
+                    overridenDescription, state.scaleFactor!);
               }
 
               return ItemChip(

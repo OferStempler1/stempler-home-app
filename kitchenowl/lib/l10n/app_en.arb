@@ -1068,5 +1068,13 @@
   "yes": "Yes",
   "yesterday": "Yesterday",
   "yields": "Yields",
-  "you": "you"
+  "you": "you",
+  "recipeYieldsFor": "Recipe for",
+  "recipeYieldsTimes": "Times",
+  "recipeAddIngredients": "Add ingredients to a list",
+  "recipeAddNumberToList": "Add {number} ingredients to the list",
+  "@recipeAddNumberToList": {"placeholders": {"number": {"type": "int", "example": "3"}}},
+  "recipeAddedToList": "Added to {list}",
+  "@recipeAddedToList": {"placeholders": {"list": {"type": "String", "example": "Groceries"}}},
+  "recipeOpenList": "Open list"
 }
