@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:animations/animations.dart';
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,6 +40,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
   // The tab opens on the overview of all lists, unless the user asked to
   // come back to the last list.
   late bool _showOverview;
+  late final StreamSubscription<String> _queuedAdds;
 
   @override
   void initState() {
@@ -46,6 +49,15 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     _searchFocus.addListener(() => setState(() {}));
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
     searchController.text = cubit.query;
+    _queuedAdds = cubit.queuedAdds.listen((name) {
+      if (!mounted) return;
+      showSnackbar(
+        context: context,
+        width: null,
+        duration: const Duration(seconds: 4),
+        content: Text(AppLocalizations.of(context)!.itemQueued(name)),
+      );
+    });
     _showOverview =
         !BlocProvider.of<SettingsCubit>(context).state.restoreLastShoppingList;
     if (BlocProvider.of<SettingsCubit>(context).state.shoppingListKeepAwake) {
@@ -67,6 +79,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     WakelockPlus.disable();
     searchController.dispose();
     _searchFocus.dispose();
+    _queuedAdds.cancel();
     super.dispose();
   }
 

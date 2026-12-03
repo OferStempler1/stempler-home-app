@@ -14,7 +14,13 @@ class TransactionHandler {
     return _instance!;
   }
 
-  Future<void> runOpenTransactions() async {
+  Future<void>? _openRun;
+
+  /// Resends queued transactions; concurrent calls share one run.
+  Future<void> runOpenTransactions() =>
+      _openRun ??= _runOpenTransactions().whenComplete(() => _openRun = null);
+
+  Future<void> _runOpenTransactions() async {
     if (ApiService.getInstance().isConnected()) {
       List<Transaction> transactions =
           await TransactionStorage.getInstance().readTransactions();
@@ -29,7 +35,12 @@ class TransactionHandler {
           }
         }
       }
-      TransactionStorage.getInstance().setTransaction(openTransactions);
+      // Keep what was queued while this run was sending.
+      final queuedMeanwhile =
+          (await TransactionStorage.getInstance().readTransactions())
+              .skip(transactions.length);
+      await TransactionStorage.getInstance()
+          .setTransaction([...openTransactions, ...queuedMeanwhile]);
     }
   }
 

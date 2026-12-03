@@ -15,6 +15,7 @@ import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/services/location_service.dart';
 import 'package:kitchenowl/services/storage/storage.dart';
+import 'package:kitchenowl/services/storage/transaction_storage.dart';
 import 'package:kitchenowl/services/transactions/category.dart';
 import 'package:kitchenowl/services/transactions/shoppinglist.dart';
 import 'package:kitchenowl/services/transaction_handler.dart';
@@ -23,6 +24,12 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
   final Household household;
   Future<void>? _refreshThread;
   String? _refreshCurrentQuery;
+  // Only the newest refresh may emit; an older one fetched stale lists.
+  int _refreshGen = 0;
+
+  /// Names of items that could not reach the server and wait in the queue.
+  final _queued = StreamController<String>.broadcast();
+  Stream<String> get queuedAdds => _queued.stream;
   Timer? _periodicRefreshTimer;
   Connection? _lastConnectionState;
 
@@ -77,6 +84,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
   @override
   Future<void> close() async {
     _periodicRefreshTimer?.cancel();
+    _queued.close();
     ApiService.getInstance().removeListener(_onConnectionChange);
     ApiService.getInstance().offShoppinglistAdd(onShoppinglistAdd);
     ApiService.getInstance().offShoppinglistUpdate(onShoppinglistUpdate);
@@ -210,7 +218,13 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
       shoppinglist: _state.selectedShoppinglist!,
       item: item,
     ));
-    await refresh();
+    final name = item.name;
+    if ((await TransactionStorage.getInstance().readTransactions()).any(
+        (t) => t is TransactionShoppingListAddItem && t.item.name == name)) {
+      if (!_queued.isClosed) _queued.add(name);
+    }
+    // A refresh already running fetched the lists before this add.
+    await refresh(query: '', fresh: true);
   }
 
   void addLocally(ShoppinglistItem item, [int? shoppinglistId]) {
@@ -354,13 +368,17 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     ));
   }
 
-  Future<void> refresh({String? query, bool refetch = true}) {
+  Future<void> refresh({
+    String? query,
+    bool refetch = true,
+    bool fresh = false,
+  }) {
     final state = this.state;
     // A search still in flight is newer than the query in the current state
     query ??= _refreshThread != null
         ? _refreshCurrentQuery
         : (state is SearchShoppinglistCubitState ? state.query : null);
-    if (_refreshThread != null && query != _refreshCurrentQuery) {
+    if (_refreshThread != null && (fresh || query != _refreshCurrentQuery)) {
       _refreshCurrentQuery = query;
       _refreshThread = _refresh(query, refetch);
     }
@@ -382,6 +400,17 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
         .then((lists) => Map.fromEntries(lists
             .map((e) => e.id != null ? MapEntry(e.id!, e) : null)
             .nonNulls));
+
+    // Adds still waiting in the offline queue stay visible until sent.
+    for (final t in await TransactionStorage.getInstance().readTransactions()) {
+      if (t is! TransactionShoppingListAddItem ||
+          t.household.id != household.id) {
+        continue;
+      }
+      final items = shoppingLists[t.shoppinglist.id]?.items;
+      if (items == null || items.any((e) => e.name == t.item.name)) continue;
+      items.add(ShoppinglistItem.fromItem(item: t.item));
+    }
 
     shoppingLists.forEach((_, l) =>
         ShoppinglistSorting.sortShoppinglistItems(l.items, state.sorting));
@@ -438,6 +467,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
   }
 
   Future<void> _refresh([String? query, bool refetch = true]) async {
+    final gen = ++_refreshGen;
     // Get required information
     late ShoppinglistCubitState resState;
     if (state.selectedShoppinglistId == null ||
@@ -454,6 +484,8 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     }
 
     final reuse = !refetch && query != null && query.isNotEmpty;
+    // Resend queued changes whenever the lists are fetched again.
+    if (!reuse) await TransactionHandler.getInstance().runOpenTransactions();
     final shoppingLists =
         reuse ? state.shoppinglists : await fetchShoppingLists();
 
@@ -514,7 +546,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
             .toList(),
       );
     }
-    if (query == _refreshCurrentQuery) {
+    if (gen == _refreshGen) {
       _refreshThread = null;
       // While a search is shown, only an answer for the text now in the
       // field may replace it (also keeps a plain refresh from ending it).

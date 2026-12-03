@@ -770,6 +770,14 @@
       }
     }
   },
+  "itemQueued": "No connection: {name} will be sent when it is back",
+  "@itemQueued": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "itemsBought": "Bought ({count})",
   "@itemsBought": {
     "placeholders": {
