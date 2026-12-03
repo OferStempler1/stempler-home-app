@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:kitchenowl/helpers/category_color.dart';
 import 'package:kitchenowl/helpers/default_units.dart';
 import 'package:kitchenowl/helpers/quantity_description.dart';
 import 'package:kitchenowl/item_icons.dart';
@@ -33,6 +34,23 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
     this.struckThrough = false,
   });
 
+  Widget _categoryTag(BuildContext context) {
+    final color = categoryColor(context, item.category!);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: color.withAlpha(36),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        item.category!.name,
+        maxLines: 1,
+        style: Theme.of(context).textTheme.labelSmall!.copyWith(color: color),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final flags = parseFlags(item is ItemWithDescription
@@ -65,6 +83,7 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
           )
         : SelectableButtonListTile(
             title: title,
+            tag: item.category == null ? null : _categoryTag(context),
             titleDecoration: titleDecoration,
             selected: selected,
             icon: ItemIcons.get(item),

@@ -3,6 +3,7 @@ import 'package:kitchenowl/styles/dynamic.dart';
 
 class SelectableButtonListTile extends StatefulWidget {
   final String title;
+  final Widget? tag;
   final TextDecoration? titleDecoration;
   final IconData? icon;
   final String? description;
@@ -16,6 +17,7 @@ class SelectableButtonListTile extends StatefulWidget {
   const SelectableButtonListTile({
     super.key,
     required this.title,
+    this.tag,
     this.titleDecoration,
     this.icon,
     this.description,
@@ -57,19 +59,34 @@ class _SelectableButtonListTileState extends State<SelectableButtonListTile> {
                         ? Theme.of(context).iconTheme.color!.withAlpha(85)
                         : Theme.of(context).iconTheme.color!.withAlpha(170))
                 : null,
-        title: Text(
-          widget.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-              decoration: widget.titleDecoration,
-              color: !widget.raised
-                  ? Theme.of(context).textTheme.bodyMedium!.color!.withAlpha(85)
-                  : Theme.of(context)
-                      .textTheme
-                      .bodyMedium!
-                      .color!
-                      .withAlpha(170)),
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(
+                widget.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                    decoration: widget.titleDecoration,
+                    color: !widget.raised
+                        ? Theme.of(context)
+                            .textTheme
+                            .bodyMedium!
+                            .color!
+                            .withAlpha(85)
+                        : Theme.of(context)
+                            .textTheme
+                            .bodyMedium!
+                            .color!
+                            .withAlpha(170)),
+              ),
+            ),
+            if (widget.tag != null)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8),
+                child: widget.tag,
+              ),
+          ],
         ),
         selected: widget.selected,
         subtitle: (widget.description?.isNotEmpty ?? false)

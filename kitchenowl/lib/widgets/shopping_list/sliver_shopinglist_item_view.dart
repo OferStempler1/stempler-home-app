@@ -51,8 +51,9 @@ class SliverShopinglistItemView extends StatelessWidget {
                 [];
         if (items.isEmpty) continue;
 
-        grids.add(SliverCategoryItemGridList<ShoppinglistItem>(
-          name: category?.name ?? AppLocalizations.of(context)!.uncategorized,
+        // No header: each row shows its category; a gap ends the group.
+        grids.add(SliverItemGridList<ShoppinglistItem>(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 12),
           items: items,
           categories: categories,
           shoppingList: shoppingList,
