@@ -9,6 +9,12 @@ class ShoppingList extends Model {
   final int? id;
   final String name;
   final String? icon;
+
+  /// Palette key or "#rrggbb"; null shows a colour picked from the id.
+  final String? color;
+
+  /// Uploaded picture; shown before [icon]. "" clears it.
+  final String? photo;
   final List<ShoppinglistItem> items;
   final List<ItemWithDescription> recentItems;
   final List<ShoppingListLocation> locations;
@@ -19,6 +25,8 @@ class ShoppingList extends Model {
     this.id,
     required this.name,
     this.icon,
+    this.color,
+    this.photo,
     this.items = const [],
     this.recentItems = const [],
     this.locations = const [],
@@ -46,6 +54,8 @@ class ShoppingList extends Model {
       id: map['id'],
       name: map['name'],
       icon: map['icon'],
+      color: map['color'],
+      photo: map['photo'],
       items: items,
       recentItems: recentItems,
       locations: locations,
@@ -62,6 +72,8 @@ class ShoppingList extends Model {
   ShoppingList copyWith({
     String? name,
     String? icon,
+    String? color,
+    String? photo,
     List<ShoppinglistItem>? items,
     List<ItemWithDescription>? recentItems,
     List<ShoppingListLocation>? locations,
@@ -70,6 +82,8 @@ class ShoppingList extends Model {
         id: id,
         name: name ?? this.name,
         icon: icon ?? this.icon,
+        color: color ?? this.color,
+        photo: photo ?? this.photo,
         items: items ?? this.items,
         recentItems: recentItems ?? this.recentItems,
         locations: locations ?? this.locations,
@@ -78,14 +92,26 @@ class ShoppingList extends Model {
       );
 
   @override
-  List<Object?> get props =>
-      [id, name, icon, items, recentItems, locations, updatedAt, updatedBy];
+  List<Object?> get props => [
+        id,
+        name,
+        icon,
+        color,
+        photo,
+        items,
+        recentItems,
+        locations,
+        updatedAt,
+        updatedBy,
+      ];
 
   @override
   // Sent only when set: servers without symbols reject the field.
   Map<String, dynamic> toJson() => {
         "name": name,
         if (icon != null) "icon": icon,
+        if (color != null) "color": color,
+        if (photo != null) "photo": photo,
       };
 
   Map<String, dynamic> toJsonWithLocations() => toJson()

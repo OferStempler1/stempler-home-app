@@ -160,11 +160,22 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     return refresh(query: query, refetch: query.isEmpty);
   }
 
+  /// Items already in memory: on the lists, bought, and in the last result.
+  Iterable<Item> _knownItems() {
+    final state = this.state;
+
+    return [
+      ...state.shoppinglists.values
+          .expand<Item>((l) => [...l.items, ...l.recentItems]),
+      if (state is SearchShoppinglistCubitState) ...state.result,
+    ];
+  }
+
   /// Instant search on every keystroke, from what is already in memory.
   void searchLocally(String query) {
     _typedQuery = query;
     final state = this.state;
-    final q = splitQuery(query);
+    final q = splitQuery(query, known: _knownItems());
     if (q.name.isEmpty) {
       if (state is SearchShoppinglistCubitState) {
         emit(state.toStateWithoutSearch());
@@ -505,10 +516,12 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
         reuse ? Future.value(state.categories) : fetchCategories();
 
     if (query != null && query.isNotEmpty) {
-      final q = splitQuery(query);
+      var q = splitQuery(query, known: _knownItems());
       final found = await TransactionHandler.getInstance().runTransaction(
         TransactionShoppingListSearchItem(household: household, query: q.name),
       );
+      // The server may know an item named like the whole text ("... 1.5").
+      q = splitQuery(query, known: [..._knownItems(), ...found]);
       final current = state;
       final loadedItems = searchResult(
         q.name,

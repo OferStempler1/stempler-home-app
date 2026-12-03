@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kitchenowl/helpers/list_color.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   Map<String, dynamic> item(int id, int createdAt) => {
@@ -61,5 +63,29 @@ void main() {
     expect(legacy.updatedBy, null);
     expect(legacy.items.single.updatedBy, null);
     expect(legacy.lastChange!.at.millisecondsSinceEpoch, 5000);
+  });
+
+  test('list colour: own key or hex, else stable from the id', () {
+    final colors = listPalette.values.toList();
+    expect(listColor(const ShoppingList(id: 3, name: 'a')), colors[3]);
+    expect(listColor(const ShoppingList(id: 13, name: 'a')), colors[3]);
+    expect(listColor(const ShoppingList(id: 3, name: 'a', color: 'plum')),
+        listPalette['plum']);
+    expect(listColor(const ShoppingList(id: 3, name: 'a', color: '#102030')),
+        const Color(0xFF102030));
+    expect(listColor(const ShoppingList(id: 3, name: 'a', color: 'nope')),
+        colors[3]);
+  });
+
+  test('color and photo are sent only when set and survive the cache', () {
+    const plain = ShoppingList(id: 1, name: 'a');
+    expect(plain.toJson().containsKey('color'), false);
+    expect(plain.toJson().containsKey('photo'), false);
+    final edited = plain.copyWith(color: 'rose', photo: 'x.jpg');
+    expect(edited.toJson()['color'], 'rose');
+    expect(edited.toJson()['photo'], 'x.jpg');
+    final cached = ShoppingList.fromJson(edited.toJsonWithId());
+    expect(cached.color, 'rose');
+    expect(cached.photo, 'x.jpg');
   });
 }

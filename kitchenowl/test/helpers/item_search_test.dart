@@ -34,4 +34,33 @@ void main() {
     expect((rows[1] as ItemWithDescription).description, "3");
     expect(splitQuery("חלב, 2 ליטר"), (name: "חלב", description: "2 ליטר"));
   });
+
+  test('splitQuery takes an amount typed before or after the name', () {
+    expect(splitQuery('2 חלב'), (name: 'חלב', description: '2'));
+    expect(splitQuery('חלב 2'), (name: 'חלב', description: '2'));
+    expect(splitQuery('חלב 500 גרם'), (name: 'חלב', description: '500 גרם'));
+    expect(
+        splitQuery('2 ק״ג עגבניות'), (name: 'עגבניות', description: '2 ק״ג'));
+    expect(
+        splitQuery('3 גבינה צהובה'), (name: 'גבינה צהובה', description: '3'));
+    expect(splitQuery('מים 1.5 ליטר'), (name: 'מים', description: '1.5 ליטר'));
+    expect(splitQuery('חלב'), (name: 'חלב', description: null));
+    expect(splitQuery('7up'), (name: '7up', description: null));
+    expect(splitQuery('2'), (name: '2', description: null));
+  });
+
+  test('splitQuery keeps product numbers and decimal commas', () {
+    expect(splitQuery('חלב 3%'), (name: 'חלב 3%', description: null));
+    expect(splitQuery('ג׳ל 2 in 1'), (name: 'ג׳ל 2 in 1', description: null));
+    expect(splitQuery('2 ק״ג'), (name: '2 ק״ג', description: null));
+    expect(splitQuery('מים 1,5'), (name: 'מים', description: '1,5'));
+    expect(splitQuery('1,5 ליטר מים'), (name: 'מים', description: '1,5 ליטר'));
+    expect(splitQuery('חלב, 2'), (name: 'חלב', description: '2'));
+    expect(
+      splitQuery('קוקה קולה 1.5', known: [const Item(name: 'קוקה קולה 1.5')]),
+      (name: 'קוקה קולה 1.5', description: null),
+    );
+    expect(
+        splitQuery('קוקה קולה 1.5'), (name: 'קוקה קולה', description: '1.5'));
+  });
 }

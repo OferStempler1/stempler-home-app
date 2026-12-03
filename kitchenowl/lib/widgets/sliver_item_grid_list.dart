@@ -130,11 +130,7 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
               onSave: (d) => _saveDescription(cubit, household, item, d),
             )
           : add != null
-              ? IconButton(
-                  icon: const Icon(Icons.add_rounded),
-                  tooltip: AppLocalizations.of(context)!.add,
-                  onPressed: () => add(item),
-                )
+              ? _addButton(context, () => add(item))
               : extraOption?.call(item),
     );
     if (!onList) return tile;
@@ -173,17 +169,28 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
   Widget _newItemRow(BuildContext context, T item, void Function(T) add) {
     final colors = newItemColors(context);
 
+    // Same + as saved items: one tap creates the item with the typed amount.
     return SelectableButtonListTile(
       title: AppLocalizations.of(context)!.itemAddNew(item.name),
-      icon: Icons.add_rounded,
+      icon: Icons.fiber_new_rounded,
       selected: false,
       background: colors.background,
       accent: colors.accent,
       listStyle: shoppingListStyle.listStyle,
       description: item is ItemWithDescription ? item.description : null,
       onPressed: () => add(item),
+      extraOption: _addButton(context, () => add(item)),
     );
   }
+
+  // A big, filled + so small fingers find it.
+  Widget _addButton(BuildContext context, VoidCallback onPressed) =>
+      IconButton.filledTonal(
+        icon: const Icon(Icons.add_rounded, size: 28),
+        tooltip: AppLocalizations.of(context)!.add,
+        style: IconButton.styleFrom(minimumSize: const Size(52, 52)),
+        onPressed: onPressed,
+      );
 
   Future<void> _saveDescription(
     ShoppinglistCubit? cubit,

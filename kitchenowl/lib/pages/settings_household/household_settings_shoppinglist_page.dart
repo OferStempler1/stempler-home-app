@@ -4,14 +4,12 @@ import 'package:kitchenowl/widgets/symbol_picker.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
-import 'package:kitchenowl/pages/settings_household/household_settings_shoppinglist_locations_page.dart';
 import 'package:kitchenowl/widgets/dismissible_card.dart';
+import 'package:kitchenowl/widgets/shopping_list/list_edit_sheet.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 
 enum _ShoppinglistAction {
-  rename,
-  symbol,
-  locations,
+  edit,
   delete;
 }
 
@@ -144,7 +142,7 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
     return parts.isEmpty ? null : Text(parts.join(' · '));
   }
 
-  /// Rename / locations / delete sheet for [shoppingList], also used by the
+  /// Edit / delete sheet for [shoppingList], also used by the
   /// shopping list page.
   //ignore: long-method
   static Future<void> showActions(
@@ -178,23 +176,9 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                 children: [
                   ActionChip(
                     avatar: const Icon(Icons.edit_rounded),
-                    label: Text(AppLocalizations.of(context)!.rename),
+                    label: Text(AppLocalizations.of(context)!.edit),
                     onPressed: () =>
-                        Navigator.of(context).pop(_ShoppinglistAction.rename),
-                  ),
-                  ActionChip(
-                    avatar: const Icon(Icons.emoji_symbols_rounded),
-                    label: Text(AppLocalizations.of(context)!.symbol),
-                    onPressed: () =>
-                        Navigator.of(context).pop(_ShoppinglistAction.symbol),
-                  ),
-                  ActionChip(
-                    avatar: const Icon(Icons.location_on_rounded),
-                    label: Text(
-                      AppLocalizations.of(context)!.shoppingListLocations,
-                    ),
-                    onPressed: () => Navigator.of(context)
-                        .pop(_ShoppinglistAction.locations),
+                        Navigator.of(context).pop(_ShoppinglistAction.edit),
                   ),
                   if (!isDefault)
                     ActionChip(
@@ -213,44 +197,11 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
     );
     if (action == null || !context.mounted) return;
     switch (action) {
-      case _ShoppinglistAction.rename:
-        final res = await showDialog<String>(
-          context: context,
-          builder: (BuildContext context) {
-            return TextDialog(
-              title: AppLocalizations.of(context)!.shoppingListEdit,
-              doneText: AppLocalizations.of(context)!.rename,
-              hintText: AppLocalizations.of(context)!.name,
-              initialText: shoppingList.name,
-              isInputValid: (s) =>
-                  s.trim().isNotEmpty && s != shoppingList.name,
-            );
-          },
-        );
-
-        if (res != null &&
-            !await cubit.updateShoppingList(shoppingList.copyWith(name: res))) {
+      case _ShoppinglistAction.edit:
+        final edited = await showListEditSheet(context, shoppingList);
+        if (edited != null && !await cubit.updateShoppingList(edited)) {
           _showFailed(context);
         }
-        break;
-      case _ShoppinglistAction.symbol:
-        final icon =
-            await showSymbolPicker(context, selected: shoppingList.icon);
-        if (icon != null &&
-            !await cubit
-                .updateShoppingList(shoppingList.copyWith(icon: icon))) {
-          _showFailed(context);
-        }
-        break;
-      case _ShoppinglistAction.locations:
-        await Navigator.of(context).push(MaterialPageRoute(
-          builder: (context) => BlocProvider.value(
-            value: cubit,
-            child: HouseholdSettingsShoppinglistLocationsPage(
-              shoppingListId: shoppingList.id!,
-            ),
-          ),
-        ));
         break;
       case _ShoppinglistAction.delete:
         if (await confirmDeleteShoppingList(context, shoppingList) &&

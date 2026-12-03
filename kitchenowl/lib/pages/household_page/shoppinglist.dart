@@ -5,6 +5,8 @@ import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:kitchenowl/helpers/list_color.dart';
+import 'package:kitchenowl/widgets/shopping_list/list_image.dart';
 import 'package:kitchenowl/widgets/symbol_picker.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
@@ -279,11 +281,15 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                                 ?.name;
 
                         return Card(
+                          color: listTint(context, list),
                           child: ListTile(
-                            leading: list.icon == null
-                                ? null
-                                : SymbolImage(list.icon!),
-                            title: Text(list.name),
+                            title: Text(
+                              list.name,
+                              style: TextStyle(
+                                color: listAccent(context, list),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                             subtitle: Text([
                               "${list.items.length} ${loc.items}",
                               if (last != null)
@@ -295,9 +301,17 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                                   dateFormat.format(last.at.toLocal()),
                                 ].join(" · "),
                             ].join("\n")),
-                            trailing: IconButton(
-                              icon: const Icon(Icons.more_vert),
-                              onPressed: () => _editShoppingList(cubit, list),
+                            // Picture on the end side, so names line up.
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (ListImage.has(list)) ListImage(list),
+                                IconButton(
+                                  icon: const Icon(Icons.more_vert),
+                                  onPressed: () =>
+                                      _editShoppingList(cubit, list),
+                                ),
+                              ],
                             ),
                             onTap: () {
                               cubit.setShoppingList(list);
@@ -355,7 +369,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                 BlocBuilder<ShoppinglistCubit, ShoppinglistCubitState>(
                   bloc: cubit,
                   builder: (context, state) {
-                    final header = LeftRightWrap(
+                    final headerRow = LeftRightWrap(
                       left: Padding(
                         padding: const EdgeInsetsDirectional.only(start: 8),
                         child: Row(
@@ -368,10 +382,24 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                             Flexible(
                               child: Text(
                                 state.selectedShoppinglist?.name ?? "",
-                                style: Theme.of(context).textTheme.titleLarge,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleLarge!
+                                    .copyWith(
+                                      color: state.selectedShoppinglist == null
+                                          ? null
+                                          : listAccent(context,
+                                              state.selectedShoppinglist!),
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
+                            if (state.selectedShoppinglist != null &&
+                                ListImage.has(state.selectedShoppinglist!)) ...[
+                              const SizedBox(width: 8),
+                              ListImage(state.selectedShoppinglist!, size: 32),
+                            ],
                           ],
                         ),
                       ),
@@ -406,6 +434,20 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                         ),
                       ),
                     );
+
+                    // The list's colour as a band behind its name.
+                    final header = state.selectedShoppinglist == null
+                        ? headerRow
+                        : Container(
+                            margin: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+                            padding: const EdgeInsets.only(top: 6),
+                            decoration: BoxDecoration(
+                              color: listTint(
+                                  context, state.selectedShoppinglist!),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: headerRow,
+                          );
 
                     if (state is! SearchShoppinglistCubitState &&
                         state is! LoadingShoppinglistCubitState &&
