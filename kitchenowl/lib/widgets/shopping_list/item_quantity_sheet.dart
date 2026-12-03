@@ -11,7 +11,7 @@ import 'package:kitchenowl/models/item.dart';
 /// Pops with the new description, or null when cancelled.
 class ItemQuantitySheet extends StatefulWidget {
   // shortcut: Hebrew units for this family's fork, localize if shared.
-  static const units = ['יח׳', 'ק״ג', 'גרם', 'ליטר', 'מ״ל', 'חבילה'];
+  static const units = ['יח׳', 'ק״ג', 'גרם', 'ליטר', 'מ״ל'];
 
   final ItemWithDescription item;
 

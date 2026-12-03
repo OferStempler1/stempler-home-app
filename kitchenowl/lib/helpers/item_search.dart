@@ -22,6 +22,8 @@ const _units = {
   'l',
   'ml',
 };
+// The family counts packages as pieces: "2 חבילות" is saved as "2 יח׳".
+String _unit(String u) => u == 'חבילה' || u == 'חבילות' ? 'יח׳' : u;
 const _number = r'\d+(?:[.,]\d+)?';
 final _leading = RegExp('^($_number)\\s+(\\S+)(?:\\s+(.+))?\$');
 final _trailing = RegExp('^(.+?)\\s+($_number)(?:\\s*(\\S+))?\$');
@@ -48,7 +50,10 @@ final _separator = RegExp(r',(?!\d)|(?<!\d),');
       if (_units.contains(unit)) {
         // "2 ק״ג" alone is still being typed: no name yet.
         if (lead.group(3) == null) return whole;
-        return (name: lead.group(3)!, description: '${lead.group(1)} $unit');
+        return (
+          name: lead.group(3)!,
+          description: '${lead.group(1)} ${_unit(unit)}'
+        );
       }
       final rest = text.substring(lead.group(1)!.length).trim();
       return (name: rest, description: lead.group(1));
@@ -61,7 +66,10 @@ final _separator = RegExp(r',(?!\d)|(?<!\d),');
         return (name: trail.group(1)!, description: trail.group(2));
       }
       if (_units.contains(unit)) {
-        return (name: trail.group(1)!, description: '${trail.group(2)} $unit');
+        return (
+          name: trail.group(1)!,
+          description: '${trail.group(2)} ${_unit(unit)}'
+        );
       }
     }
 

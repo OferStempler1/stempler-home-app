@@ -37,6 +37,9 @@ void main() {
 
   test('splitQuery takes an amount typed before or after the name', () {
     expect(splitQuery('2 חלב'), (name: 'חלב', description: '2'));
+    // Packages are pieces.
+    expect(splitQuery('2 חבילות פסטה'), (name: 'פסטה', description: '2 יח׳'));
+    expect(splitQuery('פסטה 1 חבילה'), (name: 'פסטה', description: '1 יח׳'));
     expect(splitQuery('חלב 2'), (name: 'חלב', description: '2'));
     expect(splitQuery('חלב 500 גרם'), (name: 'חלב', description: '500 גרם'));
     expect(
