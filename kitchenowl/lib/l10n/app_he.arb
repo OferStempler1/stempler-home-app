@@ -886,9 +886,9 @@
   "recipePhotos": "התמונות שלנו",
   "recipePhotoAdd": "הוספת תמונה",
   "recipeWhichList": "לאיזו רשימה?",
+  "recipeIngredientsCount": "{number, plural, =1{מצרך אחד} other{{number} מצרכים}}",
+  "recipeCreateAndAdd": "צור והוסף",
   "recipeOtherLists": "רשימות אחרות ({number})",
-  "recipeAddToList": "הוסף ל{list}",
-  "recipeAddToNewList": "הוסף לרשימה חדשה",
   "recipePhotoDelete": "למחוק את התמונה?",
   "recipePhotoLimit": "אפשר עד {count} תמונות למתכון"
 }

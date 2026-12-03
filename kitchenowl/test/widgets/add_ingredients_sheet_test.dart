@@ -14,20 +14,24 @@ import '../cubits/local_only_transaction_handler.dart';
 
 const milk = RecipeItem(name: 'חלב', description: '1 ליטר');
 const salt = RecipeItem(name: 'מלח', description: 'קורט');
+const water = RecipeItem(name: 'מים רותחים', description: '½ כוס');
 const home = ShoppingList(id: 1, name: 'בית');
 const market = ShoppingList(id: 2, name: 'שוק');
-const recipe = Recipe(id: 7, name: 'מרק', items: [milk, salt], yields: 1);
+const shop = ShoppingList(id: 3, name: 'סופר');
+const party = ShoppingList(id: 4, name: 'מסיבה');
+const recipe =
+    Recipe(id: 7, name: 'מרק', items: [milk, salt, water], yields: 2);
 
 class _Cubit extends RecipeCubit {
   ShoppingList? list;
   List<RecipeItem>? items;
 
-  _Cubit() : super.forTesting(LocalOnlyTransactionHandler(), null, recipe, 1);
+  _Cubit() : super.forTesting(LocalOnlyTransactionHandler(), null, recipe, 2);
 
   void seed() => emit(RecipeState(
         recipe: recipe,
-        selectedYields: 1,
-        shoppingLists: const [home, market],
+        selectedYields: 3,
+        shoppingLists: const [home, market, shop, party],
         household: const Household(id: 1, defaultShoppingList: home),
       ));
 
@@ -40,11 +44,28 @@ class _Cubit extends RecipeCubit {
 }
 
 void main() {
-  testWidgets('scale, untick salt, type an amount, pick a list', (t) async {
-    SharedPreferences.setMockInitialValues({});
+  test('tap water starts unticked, other water does not', () {
+    for (final n in [
+      'מים',
+      'מים רותחים',
+      'מי ברז',
+      'מים  קרים',
+      'Cold water'
+    ]) {
+      expect(isTapWater(n), isTrue, reason: n);
+    }
+    for (final n in ['מים מינרליים', 'מי ורדים', 'מי סודה', 'watermelon']) {
+      expect(isTapWater(n), isFalse, reason: n);
+    }
+  });
+
+  testWidgets('one tap on a list adds the ticked items, scaled', (t) async {
+    SharedPreferences.setMockInitialValues({'recipeIngredientsList': 3});
     final cubit = _Cubit();
     await t.pump();
     cubit.seed();
+    expect(cubit.state.selectedItems, {'חלב', 'מלח'}); // water left out
+    cubit.itemSelected(salt); // untick salt on the recipe page
     await t.pumpWidget(MaterialApp(
       localizationsDelegates: [
         ...AppLocalizations.localizationsDelegates,
@@ -59,35 +80,23 @@ void main() {
         ),
       ),
     ));
-    expect(find.text('1 ליטר'), findsOneWidget);
-
-    await t.tap(find.byIcon(Icons.add_rounded).first); // 1 → 1½
     await t.pump();
-    expect(find.text('1½ ליטר'), findsOneWidget);
-    expect(find.text('קורט'), findsOneWidget);
-
-    await t.tap(find.text('מלח'));
+    expect(find.text('מצרך אחד'), findsOneWidget);
+    // Last used (סופר) first, then the default (בית); the rest folded.
+    expect(find.text('סופר'), findsOneWidget);
+    expect(find.text('בית'), findsOneWidget);
+    expect(find.text('שוק'), findsNothing);
+    await t.tap(find.text('רשימות אחרות (2)'));
     await t.pump();
-    expect(find.text('הוסף לבית'), findsOneWidget); // the default list
-    expect(find.text('1'), findsOneWidget); // the count, on the button
-
-    await t.tap(find.text('רשימה חדשה'));
-    await t.pump();
-    expect(find.widgetWithText(TextField, 'מרק'), findsOneWidget); // dish name
-    expect(find.text('הוסף לרשימה חדשה'), findsOneWidget);
-    await t.enterText(find.text('1½ ליטר'), '2 ליטר');
     await t.tap(find.text('שוק'));
-    await t.pump();
-    await t.tap(find.text('הוסף לשוק'));
     await t.pumpAndSettle();
 
     expect(cubit.list, market);
-    // Next time the list used last comes first and is picked.
+    expect(cubit.items!.map((i) => (i.name, i.description)),
+        [('חלב', '1.5 ליטר')]);
     expect(
         (await SharedPreferences.getInstance()).getInt('recipeIngredientsList'),
         market.id);
-    expect(
-        cubit.items!.map((i) => (i.name, i.description)), [('חלב', '2 ליטר')]);
     expect(t.takeException(), isNull);
   });
 }

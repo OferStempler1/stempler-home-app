@@ -350,12 +350,33 @@ class _RecipePageState extends State<RecipePage> {
                         state.recipe.items.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.all(16),
-                        child: ElevatedButton.icon(
-                          icon: const Icon(Icons.add_shopping_cart_rounded),
-                          label: Text(
-                            AppLocalizations.of(context)!.recipeAddIngredients,
+                        // The ticked ingredients, at the servings above.
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(52),
                           ),
-                          onPressed: () => _addIngredients(state),
+                          icon: const Icon(Icons.add_shopping_cart_rounded),
+                          label: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  AppLocalizations.of(context)!
+                                      .recipeAddIngredients,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              _CountPill(state.dynamicRecipe.items
+                                  .where((i) =>
+                                      state.selectedItems.contains(i.name))
+                                  .length),
+                            ],
+                          ),
+                          onPressed: !state.dynamicRecipe.items.any(
+                                  (i) => state.selectedItems.contains(i.name))
+                              ? null
+                              : () => _addIngredients(state),
                         ),
                       ),
                     if (!App.isOffline &&
@@ -763,6 +784,32 @@ class _RecipePageState extends State<RecipePage> {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// How many ingredients the button adds.
+class _CountPill extends StatelessWidget {
+  final int count;
+
+  const _CountPill(this.count);
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Container(
+      constraints: const BoxConstraints(minWidth: 26),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: scheme.onPrimary.withAlpha(count == 0 ? 90 : 255),
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Text(
+        '$count',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700),
       ),
     );
   }

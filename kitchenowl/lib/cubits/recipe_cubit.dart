@@ -120,14 +120,20 @@ class RecipeCubit extends Cubit<RecipeState> {
       });
     }
 
-    emit(RecipeState(
+    final fresh = RecipeState(
       recipe: recipe,
       updateState: state.updateState,
       selectedYields: state.selectedYields ?? baseYields(recipe.madeAmount),
       shoppingLists: shoppingLists != null ? await shoppingLists : const [],
       household: (await household) ?? state.household,
       inHouseholdRecipe: inHouseholdRecipe,
-    ));
+    );
+    // The user's ticks stay while the ingredients are the same ones.
+    final same = const SetEquality<String>().equals(
+      state.recipe.items.map((e) => e.name).toSet(),
+      recipe.items.map((e) => e.name).toSet(),
+    );
+    emit(same ? fresh.copyWith(selectedItems: state.selectedItems) : fresh);
   }
 
   /// Adds [items] (default: the ticked ones, scaled) to [shoppingList].
@@ -208,8 +214,10 @@ final class RecipeState extends Equatable {
     this.inHouseholdRecipe,
   })  : selectedYields = selectedYields,
         dynamicRecipe = recipe.withYields(selectedYields),
-        selectedItems =
-            recipe.items.where((e) => !e.optional).map((e) => e.name).toSet();
+        selectedItems = recipe.items
+            .where((e) => !e.optional && !isTapWater(e.name))
+            .map((e) => e.name)
+            .toSet();
 
   RecipeState copyWith({
     Recipe? recipe,
@@ -269,3 +277,11 @@ final class RecipeState extends Equatable {
 final class RecipeErrorState extends RecipeState {
   RecipeErrorState({required super.recipe});
 }
+
+/// Plain water comes from the tap: it starts unticked, so it does not land on
+/// a shopping list unless asked. Mineral water, soda or rose water do not match.
+bool isTapWater(String name) => RegExp(
+      r'^(מי ברז|מים( (קרים|חמים|חמימים|רותחים|פושרים|מהברז|קרים מאוד))?'
+      r'|(cold |warm |hot |boiling |lukewarm |tap )?water)$',
+      caseSensitive: false,
+    ).hasMatch(name.trim().replaceAll(RegExp(r'\s+'), ' '));

@@ -29,6 +29,15 @@ class SliverShopinglistItemView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // First load: a spinner, not empty rows under an empty "bought" header.
+    if (isLoading &&
+        (shoppingList?.items.isEmpty ?? true) &&
+        (shoppingList?.recentItems.isEmpty ?? true)) {
+      return const SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
     dynamic main;
     if (sorting != ShoppinglistSorting.category ||
         isLoading && (shoppingList?.items.isEmpty ?? false)) {
