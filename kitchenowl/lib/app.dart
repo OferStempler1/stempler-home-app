@@ -249,6 +249,8 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                     ...GlobalMaterialLocalizations.delegates,
                     TypedLocaleDelegate(),
                   ],
+                  // Hebrew-first family app: not the phone's language.
+                  locale: const Locale('he'),
                   supportedLocales:
                       const [Locale('en')] + AppLocalizations.supportedLocales,
                   theme: AppThemes.light(lightColorScheme),

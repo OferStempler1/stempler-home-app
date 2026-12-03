@@ -582,6 +582,11 @@ class ApiService {
     final res = await get(Uri(path: '/auth/oidc', queryParameters: {
       if (provider != null) "provider": provider,
       if (customScheme) "kitchenowl_scheme": customScheme.toString(),
+      // Android: come back to this very app ("com.stempler.home:///signin/…"),
+      // not to whichever app claims "kitchenowl://".
+      if (customScheme && defaultTargetPlatform == TargetPlatform.android)
+        if (Config.packageInfoSync?.packageName case final id?)
+          "app_scheme": id,
     }).toString());
     if (res.statusCode == 200) {
       final body = jsonDecode(res.body);
