@@ -315,6 +315,8 @@ class _RecipePageState extends State<RecipePage> {
                     onPressed: Nullable(cubit.itemSelected),
                     onLongPressed:
                         const Nullable<void Function(RecipeItem)>.empty(),
+                    // Full-width rows: long names and amounts fit.
+                    shoppingListStyle: const ShoppingListStyle(isList: true),
                   ),
                 if (state.recipe.items.where((e) => e.optional).isNotEmpty)
                   SliverPadding(
@@ -335,6 +337,8 @@ class _RecipePageState extends State<RecipePage> {
                     onPressed: Nullable(cubit.itemSelected),
                     onLongPressed:
                         const Nullable<void Function(RecipeItem)>.empty(),
+                    // Full-width rows: long names and amounts fit.
+                    shoppingListStyle: const ShoppingListStyle(isList: true),
                   ),
               ]),
               footer: Container(

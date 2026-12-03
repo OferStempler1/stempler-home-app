@@ -188,7 +188,8 @@ class _CookingTimersPillState extends State<CookingTimersPill> {
     return Align(
       alignment: AlignmentDirectional.topCenter,
       child: Padding(
-        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 60),
+        padding: EdgeInsets.fromLTRB(
+            12, MediaQuery.paddingOf(context).top + 60, 12, 0),
         child: Material(
           elevation: 6,
           color: alarm ? scheme.errorContainer : scheme.tertiaryContainer,
@@ -241,58 +242,64 @@ class _CookingTimersPillState extends State<CookingTimersPill> {
   Widget _row(BuildContext context, CookingTimer t, DateTime now) {
     final loc = AppLocalizations.of(context)!;
 
+    // The whole label on its own line, the controls under it.
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 4, 4),
-      child: Row(
+      child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Flexible(
-            child: InkWell(
-              onTap: () {
-                setState(() => _open = false);
-                router.push(t.route);
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
+          const Divider(height: 1),
+          InkWell(
+            onTap: () {
+              setState(() => _open = false);
+              router.push(t.route);
+            },
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(0, 10, 8, 0),
+              child: Text(
+                t.label,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                onPressed: () => _edit(t),
                 child: Text(
-                  t.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  t.done ? loc.timerDone : formatTimer(t.left(now)),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
-            ),
-          ),
-          TextButton(
-            onPressed: () => _edit(t),
-            child: Text(
-              t.done ? loc.timerDone : formatTimer(t.left(now)),
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-          IconButton(
-            tooltip: loc.timerLess,
-            onPressed: t.done
-                ? null
-                : () => timers.add(t, const Duration(minutes: -1)),
-            icon: const Icon(Icons.remove_rounded),
-          ),
-          IconButton(
-            tooltip: loc.timerMore,
-            onPressed: () => timers.add(t, const Duration(minutes: 1)),
-            icon: const Icon(Icons.add_rounded),
-          ),
-          if (!t.done)
-            IconButton(
-              tooltip: t.running ? loc.timerPause : loc.timerResume,
-              onPressed: () => t.running ? timers.pause(t) : timers.resume(t),
-              icon: Icon(
-                t.running ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              IconButton(
+                tooltip: loc.timerLess,
+                onPressed: t.done
+                    ? null
+                    : () => timers.add(t, const Duration(minutes: -1)),
+                icon: const Icon(Icons.remove_rounded),
               ),
-            ),
-          IconButton(
-            tooltip: loc.timerStop,
-            onPressed: () => timers.remove(t),
-            icon: const Icon(Icons.close_rounded),
+              IconButton(
+                tooltip: loc.timerMore,
+                onPressed: () => timers.add(t, const Duration(minutes: 1)),
+                icon: const Icon(Icons.add_rounded),
+              ),
+              if (!t.done)
+                IconButton(
+                  tooltip: t.running ? loc.timerPause : loc.timerResume,
+                  onPressed: () =>
+                      t.running ? timers.pause(t) : timers.resume(t),
+                  icon: Icon(
+                    t.running ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  ),
+                ),
+              IconButton(
+                tooltip: loc.timerStop,
+                onPressed: () => timers.remove(t),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ],
           ),
         ],
       ),

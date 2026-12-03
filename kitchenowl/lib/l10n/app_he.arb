@@ -880,6 +880,10 @@
   "daysAgo": "לפני {count} ימים",
   "recipePhotos": "התמונות שלנו",
   "recipePhotoAdd": "הוספת תמונה",
+  "recipeWhichList": "לאיזו רשימה?",
+  "recipeOtherLists": "רשימות אחרות ({number})",
+  "recipeAddToList": "הוסף ל{list}",
+  "recipeAddToNewList": "הוסף לרשימה חדשה",
   "recipePhotoDelete": "למחוק את התמונה?",
   "recipePhotoLimit": "אפשר עד {count} תמונות למתכון"
 }

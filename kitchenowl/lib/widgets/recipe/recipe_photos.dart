@@ -124,43 +124,44 @@ class _RecipePhotosState extends State<RecipePhotos> {
     final loc = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
 
+    final add = TextButton.icon(
+      onPressed: _adding ? null : _add,
+      icon: _adding
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.add_a_photo_outlined, size: 20),
+      label: Text(loc.recipePhotoAdd),
+    );
+    // No photos yet: only the small button, no empty strip.
+    if (_photos.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Align(alignment: AlignmentDirectional.centerStart, child: add),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(loc.recipePhotos, style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: Text(loc.recipePhotos,
+                  style: Theme.of(context).textTheme.labelLarge),
+            ),
+            add,
+          ],
+        ),
         SizedBox(
           height: 88,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: _photos.length + 1,
+            itemCount: _photos.length,
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (context, i) {
-              if (i == 0) {
-                return Semantics(
-                  button: true,
-                  label: loc.recipePhotoAdd,
-                  excludeSemantics: true,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: _adding ? null : _add,
-                    child: Ink(
-                      width: 88,
-                      decoration: BoxDecoration(
-                        color: scheme.secondaryContainer,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Center(
-                        child: _adding
-                            ? const CircularProgressIndicator()
-                            : Icon(Icons.add_a_photo_rounded,
-                                color: scheme.onSecondaryContainer),
-                      ),
-                    ),
-                  ),
-                );
-              }
-              final p = _photos[i - 1];
+              final p = _photos[i];
               final by = widget.household.member
                   ?.firstWhereOrNull((m) => m.id == p.userId);
               final title = [

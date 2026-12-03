@@ -7,6 +7,7 @@ import 'package:kitchenowl/helpers/recipe_yields.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
+import 'package:kitchenowl/services/storage/storage.dart';
 import 'package:kitchenowl/widgets/recipe/yields_stepper.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -42,6 +43,10 @@ class _AddIngredientsSheetState extends State<AddIngredientsSheet> {
   final _newName = TextEditingController();
   ShoppingList? _list;
   bool _newList = false;
+  bool _allLists = false;
+  int? _lastListId; // the list used last time comes first
+
+  static const _lastListKey = 'recipeIngredientsList';
 
   @override
   void initState() {
@@ -53,6 +58,18 @@ class _AddIngredientsSheetState extends State<AddIngredientsSheet> {
         state.shoppingLists.firstOrNull;
     _newList = _list == null && !widget.offline;
     _newName.text = state.recipe.name; // a new list is named after the dish
+    PreferenceStorage.getInstance().readInt(key: _lastListKey).then((id) {
+      if (!mounted || id == null) return;
+      final last = context
+          .read<RecipeCubit>()
+          .state
+          .shoppingLists
+          .firstWhereOrNull((l) => l.id == id);
+      setState(() {
+        _lastListId = id;
+        if (last != null && !_newList) _list = last;
+      });
+    }).catchError((_) {});
   }
 
   @override
@@ -104,6 +121,11 @@ class _AddIngredientsSheetState extends State<AddIngredientsSheet> {
               ))
           .toList(),
     );
+    if (list.id != null) {
+      PreferenceStorage.getInstance()
+          .writeInt(key: _lastListKey, value: list.id!)
+          .catchError((_) {});
+    }
     if (mounted) Navigator.of(context).pop(list);
   }
 
@@ -131,12 +153,37 @@ class _AddIngredientsSheetState extends State<AddIngredientsSheet> {
         final ready = count > 0 &&
             (_newList ? _newName.text.trim().isNotEmpty : _list != null);
 
+        // Last used, then the household's default, then the rest.
+        final defaultId = state.household?.defaultShoppingList?.id;
+        final lists =
+            state.shoppingLists.sortedBy<num>((l) => l.id == _lastListId
+                ? 0
+                : l.id == defaultId
+                    ? 1
+                    : 2);
+        final shown = _allLists || lists.length <= 3
+            ? lists
+            : [
+                ...lists.take(2),
+                // Compared by id: a refresh brings new copies of the same lists.
+                if (!_newList &&
+                    _list != null &&
+                    !lists.take(2).any((l) => l.id == _list!.id))
+                  lists.firstWhereOrNull((l) => l.id == _list!.id) ?? _list!,
+              ];
+        final bigText = Theme.of(context).textTheme.titleLarge;
+
         return Padding(
           padding: EdgeInsets.fromLTRB(
             16,
             8,
             16,
-            16 + MediaQuery.viewInsetsOf(context).bottom,
+            16 +
+                // Above the keyboard, else above the system navigation bar.
+                (MediaQuery.viewInsetsOf(context).bottom >
+                        MediaQuery.viewPaddingOf(context).bottom
+                    ? MediaQuery.viewInsetsOf(context).bottom
+                    : MediaQuery.viewPaddingOf(context).bottom),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -162,86 +209,152 @@ class _AddIngredientsSheetState extends State<AddIngredientsSheet> {
                   shrinkWrap: true,
                   children: [
                     for (final item in items)
-                      Row(
-                        children: [
-                          Checkbox(
-                            value: state.selectedItems.contains(item.name),
-                            onChanged: (_) => cubit.itemSelected(item),
-                          ),
-                          Expanded(
-                            child: InkWell(
-                              onTap: () => cubit.itemSelected(item),
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 12),
-                                child: Text(
-                                  item.name,
-                                  style:
-                                      Theme.of(context).textTheme.titleMedium,
-                                ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Checkbox(
+                              value: state.selectedItems.contains(item.name),
+                              onChanged: (_) => cubit.itemSelected(item),
+                            ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  InkWell(
+                                    onTap: () => cubit.itemSelected(item),
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(top: 8),
+                                      child: Text(item.name, style: bigText),
+                                    ),
+                                  ),
+                                  TextField(
+                                    controller: _amounts.putIfAbsent(
+                                      item.name,
+                                      () => TextEditingController(
+                                        text: item.description,
+                                      ),
+                                    ),
+                                    onChanged: (_) => _typed.add(item.name),
+                                    style: const TextStyle(fontSize: 18),
+                                    decoration: const InputDecoration(
+                                      isDense: true,
+                                      hintText: '—',
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                          SizedBox(
-                            width: 120,
-                            child: TextField(
-                              controller: _amounts.putIfAbsent(
-                                item.name,
-                                () => TextEditingController(
-                                  text: item.description,
-                                ),
-                              ),
-                              onChanged: (_) => _typed.add(item.name),
-                              textAlign: TextAlign.center,
-                              decoration: const InputDecoration(
-                                isDense: true,
-                                hintText: '—',
-                              ),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                   ],
                 ),
               ),
               const Divider(),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final l in state.shoppingLists)
-                    ChoiceChip(
-                      avatar: CircleAvatar(backgroundColor: listColor(l)),
-                      label: Text(l.name),
-                      selected: !_newList && l.id == _list?.id,
-                      onSelected: (_) => setState(() {
-                        _list = l;
-                        _newList = false;
-                      }),
-                    ),
-                  if (!widget.offline)
-                    ChoiceChip(
-                      avatar: const Icon(Icons.add_rounded),
-                      label: Text(loc.shoppingListNew),
-                      selected: _newList,
-                      onSelected: (_) => setState(() => _newList = true),
-                    ),
-                ],
+              Text(loc.recipeWhichList,
+                  style: Theme.of(context).textTheme.titleMedium),
+              RadioGroup<int?>(
+                groupValue: _newList ? -1 : _list?.id,
+                onChanged: (id) => setState(() {
+                  _newList = id == -1;
+                  if (!_newList) {
+                    _list = lists.firstWhereOrNull((l) => l.id == id) ?? _list;
+                  }
+                }),
+                child: Column(
+                  children: [
+                    for (final l in shown)
+                      RadioListTile<int?>(
+                        value: l.id,
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 7,
+                              backgroundColor: listColor(l),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(l.name,
+                                  style: const TextStyle(fontSize: 18)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (shown.length < lists.length)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(
+                          onPressed: () => setState(() => _allLists = true),
+                          child: Text(
+                            loc.recipeOtherLists(lists.length - shown.length),
+                          ),
+                        ),
+                      ),
+                    if (!widget.offline)
+                      RadioListTile<int?>(
+                        value: -1,
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(loc.shoppingListNew,
+                            style: const TextStyle(fontSize: 18)),
+                      ),
+                  ],
+                ),
               ),
               if (_newList)
                 Padding(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsetsDirectional.only(start: 48),
                   child: TextField(
                     controller: _newName,
-                    autofocus: true,
                     onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(hintText: loc.shoppingListName),
+                    style: const TextStyle(fontSize: 18),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      labelText: loc.shoppingListName,
+                    ),
                   ),
                 ),
               const SizedBox(height: 12),
-              LoadingElevatedButton(
+              LoadingFilledButton(
                 onPressed: ready ? () => _add(cubit) : null,
-                child: Text(loc.recipeAddNumberToList(count)),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        _newList
+                            ? loc.recipeAddToNewList
+                            : loc.recipeAddToList(_list?.name ?? ''),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // How many go: on the button, not in its sentence.
+                    Opacity(
+                      opacity: ready ? 1 : 0.38, // greyed with the button
+                      child: Container(
+                        constraints: const BoxConstraints(minWidth: 26),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.onPrimary,
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Text(
+                          '$count',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

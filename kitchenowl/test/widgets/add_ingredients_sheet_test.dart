@@ -8,6 +8,7 @@ import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/widgets/recipe/add_ingredients_sheet.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../cubits/local_only_transaction_handler.dart';
 
@@ -40,6 +41,7 @@ class _Cubit extends RecipeCubit {
 
 void main() {
   testWidgets('scale, untick salt, type an amount, pick a list', (t) async {
+    SharedPreferences.setMockInitialValues({});
     final cubit = _Cubit();
     await t.pump();
     cubit.seed();
@@ -66,18 +68,24 @@ void main() {
 
     await t.tap(find.text('מלח'));
     await t.pump();
-    expect(find.text('הוסף 1 מצרכים לרשימה'), findsOneWidget);
+    expect(find.text('הוסף לבית'), findsOneWidget); // the default list
+    expect(find.text('1'), findsOneWidget); // the count, on the button
 
     await t.tap(find.text('רשימה חדשה'));
     await t.pump();
     expect(find.widgetWithText(TextField, 'מרק'), findsOneWidget); // dish name
+    expect(find.text('הוסף לרשימה חדשה'), findsOneWidget);
     await t.enterText(find.text('1½ ליטר'), '2 ליטר');
     await t.tap(find.text('שוק'));
     await t.pump();
-    await t.tap(find.text('הוסף 1 מצרכים לרשימה'));
+    await t.tap(find.text('הוסף לשוק'));
     await t.pumpAndSettle();
 
     expect(cubit.list, market);
+    // Next time the list used last comes first and is picked.
+    expect(
+        (await SharedPreferences.getInstance()).getInt('recipeIngredientsList'),
+        market.id);
     expect(
         cubit.items!.map((i) => (i.name, i.description)), [('חלב', '2 ליטר')]);
     expect(t.takeException(), isNull);
