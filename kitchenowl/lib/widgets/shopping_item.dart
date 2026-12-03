@@ -79,7 +79,8 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
     final isRaised =
         raised ?? item is ShoppinglistItem || item is RecipeItem && selected;
     // Active rows are tinted by category; bought (struck) rows stay quiet.
-    final tinted = isRaised && !struckThrough;
+    // Recipe ingredients stay plain: no category colour or name.
+    final tinted = isRaised && !struckThrough && item is! RecipeItem;
     final category = item.category;
     final scheme = Theme.of(context).colorScheme;
     // Colours follow the household's category order; outside the list page
