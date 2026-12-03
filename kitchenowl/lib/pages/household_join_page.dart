@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 /// Opened from an invite link ("…/join/<token>"): says which household and
 /// who invited, and joins it on a tap. Signing in comes first (the router
 /// keeps the link and returns here).
+// Icons already in the release's icon font: a Shorebird patch cannot add
+// new ones (it refused link_off / group_add).
 class HouseholdJoinPage extends StatefulWidget {
   final String token;
 
@@ -54,8 +56,8 @@ class _HouseholdJoinPageState extends State<HouseholdJoinPage> {
                 children: [
                   Icon(
                     invite == null
-                        ? Icons.link_off_rounded
-                        : Icons.group_add_rounded,
+                        ? Icons.info_outline_rounded
+                        : Icons.group_rounded,
                     size: 64,
                   ),
                   const SizedBox(height: 16),
