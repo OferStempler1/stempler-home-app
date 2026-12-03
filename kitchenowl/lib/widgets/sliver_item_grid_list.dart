@@ -16,7 +16,10 @@ import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/models/update_value.dart';
 import 'package:kitchenowl/pages/item_page.dart';
 import 'package:kitchenowl/services/transaction_handler.dart';
+import 'package:kitchenowl/services/transactions/item.dart';
 import 'package:kitchenowl/services/transactions/shoppinglist.dart';
+import 'package:kitchenowl/services/api/api_service.dart';
+import 'package:collection/collection.dart';
 import 'package:kitchenowl/widgets/selectable_button_list_tile.dart';
 import 'package:kitchenowl/widgets/shopping_item.dart';
 import 'package:kitchenowl/widgets/shopping_list/item_quantity_sheet.dart';
@@ -256,7 +259,8 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
   ) async {
     final household = context.readOrNull<HouseholdCubit>()?.state.household;
     final cubit = context.readOrNull<ShoppinglistCubit>();
-    final description = await showKitchenOwlBottomSheet<String>(
+    final result = await showKitchenOwlBottomSheet<
+        ({String description, Category? category})>(
       context: context,
       showDragHandle: true,
       useRootNavigator: true,
@@ -264,6 +268,21 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
       builder: (ctx) => SafeArea(
         child: ItemQuantitySheet(
           item: item,
+          categories: categories ?? const [],
+          onCreateCategory: household == null
+              ? null
+              : (name) async {
+                  final api = ApiService.getInstance();
+                  if (!await api.addCategory(
+                    household,
+                    Category(name: name),
+                  )) {
+                    return null;
+                  }
+
+                  return (await api.getCategories(household))
+                      ?.lastWhereOrNull((c) => c.name == name);
+                },
           onOpenFullEditor: () {
             Navigator.of(ctx).pop();
             _openItemPage(context, item);
@@ -271,13 +290,18 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
         ),
       ),
     );
-    if (description == null || household == null) return;
-    await _saveDescription(
-      cubit,
-      household,
-      item,
-      description,
-    );
+    if (result == null || household == null) return;
+    // The description belongs to this list entry; the category to the item
+    // itself, everywhere it appears, so it goes through the item update.
+    await _saveDescription(cubit, household, item, result.description);
+    if (result.category?.id != item.category?.id) {
+      await TransactionHandler.getInstance().runTransaction(
+        TransactionItemUpdate(
+          item: item.copyWith(category: Nullable(result.category)),
+        ),
+      );
+      onRefresh?.call();
+    }
   }
 
   Future<void> _openItemPage(BuildContext context, Item item) async {

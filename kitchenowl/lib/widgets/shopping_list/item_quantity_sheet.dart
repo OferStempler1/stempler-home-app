@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:kitchenowl/helpers/category_color.dart';
 import 'package:kitchenowl/helpers/default_units.dart';
+import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/helpers/quantity_description.dart';
 import 'package:kitchenowl/helpers/text_direction.dart';
 import 'package:kitchenowl/kitchenowl.dart';
@@ -13,11 +15,17 @@ class ItemQuantitySheet extends StatefulWidget {
 
   final ItemWithDescription item;
   final VoidCallback onOpenFullEditor;
+  final List<Category> categories;
+
+  /// Creates a category by name and returns it, or null on failure.
+  final Future<Category?> Function(String name)? onCreateCategory;
 
   const ItemQuantitySheet({
     super.key,
     required this.item,
     required this.onOpenFullEditor,
+    this.categories = const [],
+    this.onCreateCategory,
   });
 
   @override
@@ -29,6 +37,8 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
   late bool important, unavailable;
   // What saving untouched fields would write: means "no change".
   late final String _initial;
+  late Category? category = widget.item.category;
+  late final List<Category> _categories = List.of(widget.categories);
 
   @override
   void initState() {
@@ -61,8 +71,47 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
 
   void _save() {
     final result = _result();
-    Navigator.of(context)
-        .pop(result == _initial ? widget.item.description : result);
+    Navigator.of(context).pop((
+      description: result == _initial ? widget.item.description : result,
+      category: category,
+    ));
+  }
+
+  Widget _categoryChip(BuildContext context, Category c) {
+    final selected = category?.id == c.id;
+    final accent = categoryColor(context, c, _categories);
+
+    return ChoiceChip(
+      label: Text(c.name, style: TextStyle(color: accent)),
+      selected: selected,
+      checkmarkColor: accent,
+      color: WidgetStatePropertyAll(categoryTint(context, c, _categories)),
+      side: BorderSide(
+        color: selected ? accent : Colors.transparent,
+        width: 2,
+      ),
+      onSelected: (_) => setState(() => category = c),
+    );
+  }
+
+  Future<void> _createCategory() async {
+    final name = (await showDialog<String>(
+      context: context,
+      builder: (context) => TextDialog(
+        title: AppLocalizations.of(context)!.addCategory,
+        doneText: AppLocalizations.of(context)!.add,
+        hintText: AppLocalizations.of(context)!.name,
+        isInputValid: (s) => s.trim().isNotEmpty,
+      ),
+    ))
+        ?.trim();
+    if (name == null) return;
+    final created = await widget.onCreateCategory!(name);
+    if (created == null || !mounted) return;
+    setState(() {
+      _categories.add(created);
+      category = created;
+    });
   }
 
   @override
@@ -127,6 +176,35 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
             children: [
               for (final u in ItemQuantitySheet.units)
                 ActionChip(label: Text(u), onPressed: () => unit.text = u),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            loc.category,
+            style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                  // Stands out while the item has no category yet.
+                  color: category == null
+                      ? Theme.of(context).colorScheme.primary
+                      : null,
+                ),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              ChoiceChip(
+                label: Text(loc.uncategorized),
+                selected: category == null,
+                onSelected: (_) => setState(() => category = null),
+              ),
+              for (final c in _categories) _categoryChip(context, c),
+              if (widget.onCreateCategory != null)
+                ActionChip(
+                  avatar: const Icon(Icons.add_rounded),
+                  label: Text(loc.addCategory),
+                  onPressed: _createCategory,
+                ),
             ],
           ),
           const SizedBox(height: 8),
