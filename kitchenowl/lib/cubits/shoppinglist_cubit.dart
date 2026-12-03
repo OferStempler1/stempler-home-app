@@ -5,6 +5,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/helpers/item_name.dart';
+import 'package:kitchenowl/helpers/item_search.dart';
 import 'package:kitchenowl/helpers/default_units.dart';
 import 'package:kitchenowl/helpers/quantity_description.dart';
 import 'package:kitchenowl/models/category.dart';
@@ -141,7 +142,49 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     removeLocally(item, data["shoppinglist"]["id"]);
   }
 
-  Future<void> search(String query) => refresh(query: query);
+  /// The text last typed; a slower answer for older text is not shown.
+  String? _typedQuery;
+
+  /// Network search, debounced by the field. A search reuses the lists and
+  /// categories already loaded instead of fetching them per keystroke.
+  Future<void> search(String query) {
+    _typedQuery = query;
+
+    return refresh(query: query, refetch: query.isEmpty);
+  }
+
+  /// Instant search on every keystroke, from what is already in memory.
+  void searchLocally(String query) {
+    _typedQuery = query;
+    final state = this.state;
+    final q = splitQuery(query);
+    if (q.name.isEmpty) {
+      if (state is SearchShoppinglistCubitState) {
+        emit(state.toStateWithoutSearch());
+      }
+      return;
+    }
+    final key = normalizeItemName(q.name);
+    final local = state.shoppinglists.values
+        .expand<Item>((l) => [...l.items, ...l.recentItems])
+        .where((e) => normalizeItemName(e.name).contains(key));
+    emit(SearchShoppinglistCubitState(
+      shoppinglists: state.shoppinglists,
+      selectedShoppinglistId: state.selectedShoppinglistId,
+      result: searchResult(
+        q.name,
+        q.description,
+        previous:
+            state is SearchShoppinglistCubitState ? state.result : const [],
+        found: local,
+        onList: state.selectedShoppinglist?.items ?? const [],
+      ),
+      query: query,
+      categories: state.categories,
+      sorting: state.sorting,
+      selectedListItems: state.selectedListItems,
+    ));
+  }
 
   Future<void> add(Item item) async {
     final _state = state;
@@ -311,7 +354,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     ));
   }
 
-  Future<void> refresh({String? query}) {
+  Future<void> refresh({String? query, bool refetch = true}) {
     final state = this.state;
     // A search still in flight is newer than the query in the current state
     query ??= _refreshThread != null
@@ -319,11 +362,11 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
         : (state is SearchShoppinglistCubitState ? state.query : null);
     if (_refreshThread != null && query != _refreshCurrentQuery) {
       _refreshCurrentQuery = query;
-      _refreshThread = _refresh(query);
+      _refreshThread = _refresh(query, refetch);
     }
     if (_refreshThread == null) {
       _refreshCurrentQuery = query;
-      _refreshThread = _refresh(query);
+      _refreshThread = _refresh(query, refetch);
     }
 
     return _refreshThread!;
@@ -394,7 +437,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     }
   }
 
-  Future<void> _refresh([String? query]) async {
+  Future<void> _refresh([String? query, bool refetch = true]) async {
     // Get required information
     late ShoppinglistCubitState resState;
     if (state.selectedShoppinglistId == null ||
@@ -410,7 +453,9 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
       ));
     }
 
-    final shoppingLists = await fetchShoppingLists();
+    final reuse = !refetch && query != null && query.isNotEmpty;
+    final shoppingLists =
+        reuse ? state.shoppinglists : await fetchShoppingLists();
 
     int? selectedShoppinglistId = state.selectedShoppinglistId;
     if (selectedShoppinglistId != null &&
@@ -423,46 +468,26 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
 
     final shoppinglist = shoppingLists[selectedShoppinglistId];
 
-    Future<List<Category>> categories = fetchCategories();
+    Future<List<Category>> categories =
+        reuse ? Future.value(state.categories) : fetchCategories();
 
     if (query != null && query.isNotEmpty) {
-      // Split query into name and description
-      final splitIndex = query.indexOf(',');
-      String queryName = query.trim();
-      String? queryDescription;
-      if (splitIndex >= 0) {
-        queryName = query.substring(0, splitIndex).trim();
-        queryDescription = query.substring(splitIndex + 1).trim();
-      }
-
-      Future<List<Item>> searchItems = TransactionHandler.getInstance()
-          .runTransaction(
-            TransactionShoppingListSearchItem(
-              household: household,
-              query: queryName,
-            ),
-          )
-          .then((items) => items
-              .map((e) => ItemWithDescription.fromItem(
-                    item: e,
-                    description: queryDescription,
-                  ))
-              .toList());
-
-      List<Item> loadedItems = await searchItems;
-
-      _mergeShoppinglistItems(loadedItems, shoppinglist?.items);
-      if (loadedItems.isEmpty ||
-          !loadedItems.any((e) =>
-              normalizeItemName(e.name) == normalizeItemName(queryName))) {
-        // First, so new text is offered before partial matches.
-        loadedItems.insert(
-            0,
-            ItemWithDescription(
-              name: queryName,
-              description: queryDescription ?? '',
-            ));
-      }
+      final q = splitQuery(query);
+      final found = await TransactionHandler.getInstance().runTransaction(
+        TransactionShoppingListSearchItem(household: household, query: q.name),
+      );
+      final current = state;
+      final loadedItems = searchResult(
+        q.name,
+        q.description,
+        // Rows already shown for this text keep their place.
+        previous:
+            current is SearchShoppinglistCubitState && current.query == query
+                ? current.result
+                : const [],
+        found: found,
+        onList: shoppinglist?.items ?? const [],
+      );
       resState = SearchShoppinglistCubitState(
         shoppinglists: shoppingLists,
         selectedShoppinglistId: selectedShoppinglistId,
@@ -490,23 +515,13 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
       );
     }
     if (query == _refreshCurrentQuery) {
-      emit(resState);
       _refreshThread = null;
-      _handleRequestedShoppingList();
-    }
-  }
-
-  void _mergeShoppinglistItems(
-    List<Item> items,
-    List<ShoppinglistItem>? shoppinglist,
-  ) {
-    if (shoppinglist == null || shoppinglist.isEmpty) return;
-    for (int i = 0; i < items.length; i++) {
-      final shoppinglistItem =
-          shoppinglist.firstWhereOrNull((e) => e.id == items[i].id);
-      if (shoppinglistItem != null) {
-        items.removeAt(i);
-        items.insert(i, shoppinglistItem);
+      // While a search is shown, only an answer for the text now in the
+      // field may replace it (also keeps a plain refresh from ending it).
+      final typed = state is SearchShoppinglistCubitState ? _typedQuery : null;
+      if (typed == null || typed.isEmpty || query == typed) {
+        emit(resState);
+        _handleRequestedShoppingList();
       }
     }
   }

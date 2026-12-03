@@ -325,6 +325,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                   focusNode: _searchFocus,
                   labelText:
                       Nullable(AppLocalizations.of(context)!.searchHintItem),
+                  onChanged: cubit.searchLocally,
                   onSearch: (s) => cubit.search(s),
                   onSubmitted: () {
                     final state = cubit.state;

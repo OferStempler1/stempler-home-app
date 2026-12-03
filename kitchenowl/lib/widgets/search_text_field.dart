@@ -7,6 +7,9 @@ import 'package:kitchenowl/helpers/text_direction.dart';
 class SearchTextField extends StatefulWidget {
   final TextEditingController controller;
   final Future<void> Function(String) onSearch;
+
+  /// Called on every keystroke, before the debounced [onSearch].
+  final void Function(String)? onChanged;
   final void Function()? onSubmitted;
   final TextInputAction? textInputAction;
   final bool autofocus;
@@ -25,6 +28,7 @@ class SearchTextField extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onSearch,
+    this.onChanged,
     this.focusNode,
     this.onSubmitted,
     this.textInputAction,
@@ -82,6 +86,7 @@ class _SearchTextFieldState extends State<SearchTextField> {
   }
 
   void _onChanged(String s) {
+    widget.onChanged?.call(s);
     if (_debouncer != null) {
       _debouncer?.run(() => widget.onSearch(s));
     } else {
