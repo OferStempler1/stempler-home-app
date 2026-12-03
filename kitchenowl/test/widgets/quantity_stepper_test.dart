@@ -48,7 +48,7 @@ void main() {
     await t.tap(find.byTooltip('+1'));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('3'), findsOneWidget);
-    expect(saved, ['3']);
+    expect(saved, ['3 יח׳']); // an amount always has a list unit
   });
 
   testWidgets('targets are at least 48dp, "+" above "−"', (t) async {

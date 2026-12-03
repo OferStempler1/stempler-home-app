@@ -63,4 +63,17 @@ void main() {
       "חבילה",
     );
   });
+
+  test('only list units show; other text after the number is a note', () {
+    expect(shownQuantity('2 עגבניות גדולות', 'יח׳'),
+        (quantity: '2', unit: 'יח׳', note: 'עגבניות גדולות'));
+    expect(shownQuantity('2 קג, טרי', 'יח׳'),
+        (quantity: '2', unit: 'ק״ג', note: 'טרי'));
+    expect(shownQuantity('3 חבילות', 'ק״ג'),
+        (quantity: '3', unit: 'יח׳', note: ''));
+    expect(shownQuantity('1', 'משהו ארוך'),
+        (quantity: '1', unit: 'יח׳', note: ''));
+    expect(
+        stepDescription('2 עגבניות גדולות', 1, 'יח׳'), '3 יח׳, עגבניות גדולות');
+  });
 }

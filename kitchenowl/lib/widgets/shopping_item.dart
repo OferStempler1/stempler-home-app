@@ -128,8 +128,8 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
           );
 
     if (listItem != null && !gridStyle) {
-      final own = splitRecipeNote(
-          parseQuantity(parseFlags(listItem.description).text).note);
+      // shown.note: text outside the unit list ("2 עגבניות גדולות") is kept.
+      final own = splitRecipeNote(shown.note);
       return _ListCard(
         title: title,
         titleDecoration: titleDecoration,

@@ -19,6 +19,7 @@ void main() {
   const long = 'גבינה צהובה מגוררת מוצרלה מופחתת שומן 9% במארז חסכוני';
   const items = [
     ShoppinglistItem(name: 'בצל', description: '2'),
+    ShoppinglistItem(name: 'עגבניות', description: '5 עגבניות גדולות'),
     ShoppinglistItem(name: long, description: '200 גרם'),
     ShoppinglistItem(
       name: 'שמן זית',
@@ -83,6 +84,7 @@ void main() {
     expect(find.textContaining('2 יח׳'), findsNothing);
     // Recipe lines: own note apart, recipes on their line; hover names them.
     expect(find.text('טרי'), findsOneWidget);
+    expect(find.text('עגבניות גדולות'), findsOneWidget); // not lost
     expect(find.byTooltip('עוף בתנור בתיבול מזרחי\nפסטה ברוטב עגבניות וחצילים'),
         findsOneWidget);
   });

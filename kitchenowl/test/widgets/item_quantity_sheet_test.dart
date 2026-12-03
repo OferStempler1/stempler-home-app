@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   Future<Object?> edit(WidgetTester t, String description,
-      [String? pick, bool clear = false]) async {
+      [String? pick, bool clear = false, String? typeNote]) async {
     Object? result;
     await t.pumpWidget(MaterialApp(
       localizationsDelegates: [
@@ -38,6 +38,9 @@ void main() {
       expect(find.widgetWithText(ChoiceChip, u), findsOneWidget);
     }
     if (clear) await t.enterText(find.byType(TextField).first, '');
+    if (typeNote != null) {
+      await t.enterText(find.widgetWithText(TextField, 'הערה'), typeNote);
+    }
     if (pick != null) await t.tap(find.widgetWithText(ChoiceChip, pick));
     await t.pump();
     await t.tap(find.text('שמירה'));
@@ -50,7 +53,13 @@ void main() {
       (t) async {
     expect(await edit(t, '2 חבילה', 'ק״ג'), '2 ק״ג');
     expect(await edit(t, '2 חבילה'), '2 חבילה'); // untouched: no change
-    expect(await edit(t, '3 כפות', 'מ״ל'), '3 מ״ל');
+    // A word outside the set is kept as a note, not lost.
+    expect(await edit(t, '3 כפות', 'מ״ל'), '3 מ״ל, כפות');
     expect(await edit(t, '2 ק״ג', 'גרם', true), '1 גרם');
+    expect(await edit(t, '2 ק״ג', null, false, 'טרי'), '2 ק״ג, טרי');
+    // The field holds only the family's note; recipe lines are kept.
+    expect(await edit(t, '2 ק״ג, 🍴שקשוקה: 2', null, false, 'טרי'),
+        '2 ק״ג, טרי, 🍴שקשוקה: 2');
+    expect(find.textContaining('🍴'), findsNothing);
   });
 }
