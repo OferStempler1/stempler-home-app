@@ -56,7 +56,7 @@ class SettingsCubit extends Cubit<SettingsState> {
       accentColor:
           (await accentColor) != null ? Color((await accentColor)!) : null,
       recentItemsCategorize: await recentItemsCategorize ?? false,
-      restoreLastShoppingList: await restoreLastShoppingList ?? false,
+      restoreLastShoppingList: await restoreLastShoppingList ?? true,
       shoppingListKeepAwake: await shoppingListKeepAwake ?? false,
       advancedRecipesControl: await advancedRecipesControl ?? false,
       location: await locationSettings,
@@ -236,7 +236,7 @@ class SettingsState extends Equatable {
     this.recentItemsCount = 9,
     this.accentColor,
     this.recentItemsCategorize = false,
-    this.restoreLastShoppingList = false,
+    this.restoreLastShoppingList = true,
     this.shoppingListKeepAwake = false,
     this.advancedRecipesControl = false,
     this.location = const ShoppingListLocationSettings(),

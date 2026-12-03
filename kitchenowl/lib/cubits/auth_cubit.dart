@@ -75,7 +75,8 @@ class AuthCubit extends Cubit<AuthState> {
         await _caseUnsupported(false);
         break;
       case Connection.undefined:
-        emit(const Loading());
+        // Still checking: keep a user who is already in on their data.
+        if (state is! Authenticated) emit(const Loading());
         break;
     }
     _forcedOfflineMode = state.forcedOfflineMode;
@@ -287,6 +288,12 @@ class AuthCubit extends Cubit<AuthState> {
       await TransactionStorage.getInstance().clearTransactions();
       await prefs.delete(key: "lastHouseholdId");
       await prefs.write(key: 'cacheServer', value: url);
+    }
+    // Saved login: open on the cached data at once; the health check and
+    // token refresh below only correct the state if they disagree.
+    if (token != null && token.isNotEmpty && state is! Authenticated) {
+      final user = await MemStorage.getInstance().readUser();
+      if (user != null) emit(Authenticated(user));
     }
     await ApiService.connectTo(url, refreshToken: token);
     if (storeData && ApiService.getInstance().isConnected()) {

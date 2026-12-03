@@ -105,10 +105,10 @@ enum ViewsEnum {
 
   bool isViewActive(Household household) {
     if (this == ViewsEnum.planner) {
-      return household.featurePlanner ?? true;
+      return household.featurePlanner ?? false;
     }
     if (this == ViewsEnum.balances) {
-      return household.featureExpenses ?? true;
+      return household.featureExpenses ?? false;
     }
 
     return true;

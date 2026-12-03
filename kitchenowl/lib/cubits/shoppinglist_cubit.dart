@@ -435,7 +435,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     ShoppingList? shoppingList = state.selectedShoppinglist;
     if (await PreferenceStorage.getInstance()
             .readBool(key: "restoreLastShoppingList") ??
-        false) {
+        true) {
       int? id = await PreferenceStorage.getInstance()
           .readInt(key: "selectedShoppinglist");
       if (id != null) {
