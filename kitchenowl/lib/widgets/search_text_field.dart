@@ -142,11 +142,15 @@ class _SearchTextFieldState extends State<SearchTextField> {
                 ? IconButton(
                     onPressed: () {
                       _debouncer?.cancel();
+                      // First tap empties the field and keeps typing open;
+                      // a tap on an empty field closes it.
                       if (widget.controller.text.isNotEmpty) {
                         widget.controller.clear();
+                        widget.onChanged?.call('');
                         widget.onSearch('');
+                      } else {
+                        FocusScope.of(context).unfocus();
                       }
-                      FocusScope.of(context).unfocus();
                     },
                     icon: const Icon(
                       Icons.close,
