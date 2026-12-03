@@ -423,6 +423,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                               primary: true,
                               slivers: [
                                 SliverItemGridList(
+                                  isSearch: true,
                                   shoppingListStyle: ShoppingListStyle(
                                     listStyle: settingsState.listStyle,
                                     isList: true,

@@ -33,6 +33,10 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
   final ShoppingListStyle shoppingListStyle;
   final EdgeInsetsGeometry padding;
 
+  /// Search results: items not yet on the list get an add button, and typed
+  /// text that is no saved item (no id) gets a "new item" row.
+  final bool isSearch;
+
   const SliverItemGridList({
     super.key,
     this.onRefresh,
@@ -46,6 +50,7 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
     this.extraOption,
     this.shoppingListStyle = const ShoppingListStyle(),
     this.padding = const EdgeInsets.symmetric(horizontal: 16),
+    this.isSearch = false,
   });
 
   @override
@@ -93,6 +98,10 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
         household != null &&
         shoppingListStyle.isList;
     final key = ValueKey('${item.id}-${item.name}');
+    final add = isSearch && !onList && item is! ShoppinglistItem
+        ? (onPressed ?? Nullable((item) => openMenu(context, item))).value
+        : null;
+    if (add != null && item.id == null) return _newItemRow(context, item, add);
 
     final tile = ShoppingItemWidget<T>(
       key: onList ? null : ObjectKey(item),
@@ -103,7 +112,7 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
       onPressed: onList
           ? (item) => openMenu(context, item)
           : (onPressed ?? Nullable((item) => openMenu(context, item))).value,
-      raised: shoppingListStyle.allRaised,
+      raised: add != null ? true : shoppingListStyle.allRaised,
       struckThrough: shoppingListStyle.struckThrough,
       onLongPressed: onList
           ? (item) => _openItemPage(context, item)
@@ -115,7 +124,13 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
               defaultUnit: guessUnit(item),
               onSave: (d) => _saveDescription(cubit, household, item, d),
             )
-          : extraOption?.call(item),
+          : add != null
+              ? IconButton(
+                  icon: const Icon(Icons.add_rounded),
+                  tooltip: AppLocalizations.of(context)!.add,
+                  onPressed: () => add(item),
+                )
+              : extraOption?.call(item),
     );
     if (!onList) return tile;
 
@@ -157,6 +172,30 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
         );
       },
       child: tile,
+    );
+  }
+
+  Widget _newItemRow(BuildContext context, T item, void Function(T) add) {
+    final scheme = Theme.of(context).colorScheme;
+    final description = item is ItemWithDescription ? item.description : '';
+
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      elevation: 0,
+      color: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: scheme.primary),
+      ),
+      child: ListTile(
+        leading: Icon(Icons.add_circle_outline_rounded, color: scheme.primary),
+        title: Text(
+          AppLocalizations.of(context)!.itemAddNew(item.name),
+          style: TextStyle(color: scheme.primary),
+        ),
+        subtitle: description.isEmpty ? null : Text(description),
+        onTap: () => add(item),
+      ),
     );
   }
 

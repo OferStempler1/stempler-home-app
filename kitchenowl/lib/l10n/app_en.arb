@@ -753,6 +753,14 @@
   "itemsMerge": "Merge items",
   "itemsMergeConfirmation": "Are you sure you want to merge {item} and {other}? This cannot be undone.",
   "itemsOptional": "Optional items",
+  "itemAddNew": "Add “{name}” as a new item",
+  "@itemAddNew": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "itemDeleted": "{name} deleted",
   "@itemDeleted": {
     "placeholders": {

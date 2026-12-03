@@ -629,6 +629,7 @@
   "itemsMerge": "איחוד מוצרים",
   "itemsMergeConfirmation": "האם אתה בטוח שתרצה לאחד את {item} ו-{other}? פעולה זו אינה הפיכה.",
   "itemsOptional": "מוצרים אופציונליים",
+  "itemAddNew": "הוסף ״{name}״ כפריט חדש",
   "itemDeleted": "{name} נמחק",
   "itemsBought": "נקנו ({count})",
   "itemImportant": "חשוב",
