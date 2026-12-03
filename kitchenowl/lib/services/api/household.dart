@@ -78,4 +78,35 @@ extension HouseholdApi on ApiService {
 
     return res.statusCode == 200;
   }
+
+  /// A link that lets whoever opens it join [household]; null on failure.
+  Future<String?> createInvite(Household household) async {
+    final res = await post('$baseRoute/${household.id}/invite', '{}');
+    if (res.statusCode != 200) return null;
+
+    return jsonDecode(res.body)['url'] as String?;
+  }
+
+  /// Which household an invite [token] is for and who sent it; null when the
+  /// link expired or does not exist.
+  Future<({String household, String invitedBy})?> getInvite(
+      String token) async {
+    final res = await get('/invite/${Uri.encodeComponent(token)}');
+    if (res.statusCode != 200) return null;
+    final body = jsonDecode(res.body);
+
+    return (
+      household: body['household']['name'] as String,
+      invitedBy: (body['invited_by'] as String?) ?? '',
+    );
+  }
+
+  /// Joins the household of an invite [token]; null on failure.
+  Future<Household?> acceptInvite(String token) async {
+    final res =
+        await post('/invite/${Uri.encodeComponent(token)}/accept', '{}');
+    if (res.statusCode != 200) return null;
+
+    return Household.fromJson(jsonDecode(res.body));
+  }
 }

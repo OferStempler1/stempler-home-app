@@ -81,6 +81,8 @@ void main() {
     expect(s.recipes, ['שקשוקה: 2 כפות', 'פסטה: 4']);
     expect(recipeTitle(s.recipes.first), 'שקשוקה');
     expect(splitRecipeNote('').recipes, isEmpty);
+    expect(recipeTitles('2 יח׳, 🍴שקשוקה: 2, 🍴פסטה: 4, 🍴שקשוקה: 1 #חשוב'),
+        ['שקשוקה', 'פסטה']);
     expect(splitRecipeNote('1 יח׳, 🍴עוגה: 1,5 כוסות').recipes,
         ['עוגה: 1,5 כוסות']);
   });

@@ -383,7 +383,9 @@ class _ItemPageState<T extends Item> extends State<ItemPage<T>> {
                                               .textTheme
                                               .bodySmall,
                                         )
-                                      : state.recipes[i].items.first.optional
+                                      : state.recipes[i].items.firstOrNull
+                                                  ?.optional ??
+                                              false
                                           ? Text(
                                               AppLocalizations.of(context)!
                                                   .optional,

@@ -1129,5 +1129,13 @@
   "recipeLikedByTitle": "Who likes this recipe?",
   "mcpConnection": "Claude connection (MCP)",
   "mcpCopyAddress": "Copy address",
-  "recipeSite": "Website"
+  "recipeSite": "Website",
+  "householdInvite": "Invite with a link",
+  "householdInviteText": "Join \"{household}\" in Stempler Home:\n{url}",
+  "@householdInviteText": {"placeholders": {"household": {"type": "String"}, "url": {"type": "String"}}},
+  "householdJoinTitle": "Household invite",
+  "householdJoinBody": "{name} invites you to join \"{household}\"",
+  "@householdJoinBody": {"placeholders": {"name": {"type": "String"}, "household": {"type": "String"}}},
+  "householdJoin": "Join",
+  "householdInviteExpired": "This link has expired or does not exist. Ask for a new one."
 }
