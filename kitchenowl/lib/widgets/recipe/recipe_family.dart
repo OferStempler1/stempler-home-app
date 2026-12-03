@@ -17,6 +17,11 @@ String cookedWhen(AppLocalizations loc, DateTime when, DateTime now) {
   return '${when.day}/${when.month}/${when.year}';
 }
 
+/// A cook less than 8 hours ago is this meal: "cooked today" then undoes it
+/// instead of counting another one.
+bool cookedRecently(DateTime? last, DateTime now) =>
+    last != null && now.difference(last) < const Duration(hours: 8);
+
 /// The family's side of a recipe: when it was last cooked (and "I cooked it
 /// today"), and who likes it. You tap yourself; an admin taps anyone.
 class RecipeFamily extends StatelessWidget {
@@ -48,22 +53,12 @@ class RecipeFamily extends StatelessWidget {
                         ' · ${loc.recipeCookedTimes(recipe.cookedCount)}',
               ),
             ),
-            TextButton.icon(
-              icon: const Icon(Icons.check_rounded),
+            // On / off: a second tap takes the cook back.
+            FilterChip(
+              avatar: const Icon(Icons.restaurant_rounded),
               label: Text(loc.recipeCookedToday),
-              onPressed: () async {
-                if (!await cubit.setCooked(true) || !context.mounted) return;
-                showSnackbar(
-                  context: context,
-                  width: null,
-                  duration: const Duration(seconds: 6),
-                  content: Text(loc.recipeCookedLogged),
-                  action: SnackBarAction(
-                    label: loc.undo,
-                    onPressed: () => cubit.setCooked(false),
-                  ),
-                );
-              },
+              selected: cookedRecently(last, DateTime.now()),
+              onSelected: (on) => cubit.setCooked(on),
             ),
           ],
         ),

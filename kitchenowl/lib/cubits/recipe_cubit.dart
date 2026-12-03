@@ -50,11 +50,16 @@ class RecipeCubit extends Cubit<RecipeState> {
     ));
   }
 
+  bool _cookBusy = false;
+
   /// Logs (or undoes) a cook of this recipe. True when the server took it.
   Future<bool> setCooked(bool cooked) async {
+    if (_cookBusy) return false; // a double tap is one cook
+    _cookBusy = true;
     final res = await ApiService.getInstance()
         .setRecipeCooked(state.recipe, cooked)
-        .catchError((_) => null);
+        .catchError((_) => null)
+        .whenComplete(() => _cookBusy = false);
     if (res == null || isClosed) return false;
     emit(state.copyWith(
       recipe: state.recipe.copyWith(

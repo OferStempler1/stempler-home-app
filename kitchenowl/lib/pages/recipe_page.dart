@@ -131,6 +131,8 @@ class _RecipePageState extends State<RecipePage> {
   Future<void> _logCooked() async {
     if (_loggedCooked || !mounted) return;
     _loggedCooked = true;
+    // Already logged for this meal (by hand or an earlier visit).
+    if (cookedRecently(cubit.state.recipe.lastCookedAt, DateTime.now())) return;
     if (!await cubit.setCooked(true) || !mounted) return;
     final loc = AppLocalizations.of(context)!;
     showSnackbar(
