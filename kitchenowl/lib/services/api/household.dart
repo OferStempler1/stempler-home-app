@@ -79,6 +79,16 @@ extension HouseholdApi on ApiService {
     return res.statusCode == 200;
   }
 
+  /// Adds a name-only family member with no account; false on failure.
+  Future<bool> addHouseholdProfile(Household household, String name) async {
+    final res = await post(
+      '$baseRoute/${household.id}/member',
+      jsonEncode({'name': name}),
+    );
+
+    return res.statusCode == 200;
+  }
+
   /// A link that lets whoever opens it join [household]; null on failure.
   Future<String?> createInvite(Household household) async {
     final res = await post('$baseRoute/${household.id}/invite', '{}');

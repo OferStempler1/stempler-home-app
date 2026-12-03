@@ -1137,5 +1137,7 @@
   "householdJoinBody": "{name} invites you to join \"{household}\"",
   "@householdJoinBody": {"placeholders": {"name": {"type": "String"}, "household": {"type": "String"}}},
   "householdJoin": "Join",
-  "householdInviteExpired": "This link has expired or does not exist. Ask for a new one."
+  "householdInviteExpired": "This link has expired or does not exist. Ask for a new one.",
+  "memberAddProfile": "Add family member without an account",
+  "memberProfile": "No account"
 }
