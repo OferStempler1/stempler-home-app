@@ -99,7 +99,8 @@ class _AddIngredientsSheetState extends State<AddIngredientsSheet> {
       state.dynamicRecipe.items
           .where((i) => state.selectedItems.contains(i.name))
           .map((i) => i.copyWith(
-                description: _amounts[i.name]?.text.trim() ?? i.description,
+                description:
+                    toListAmount(_amounts[i.name]?.text ?? i.description),
               ))
           .toList(),
     );
@@ -149,9 +150,10 @@ class _AddIngredientsSheetState extends State<AddIngredientsSheet> {
               ),
               const SizedBox(height: 8),
               YieldsStepper(
-                value: state.selectedYields ??
-                    baseYields(state.recipe.yields).toDouble(),
-                yields: state.recipe.yields,
+                value:
+                    state.selectedYields ?? baseYields(state.recipe.madeAmount),
+                made: state.recipe.madeAmount,
+                unit: state.recipe.yieldsUnit,
                 onChanged: cubit.setSelectedYields,
               ),
               const Divider(),

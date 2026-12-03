@@ -89,7 +89,8 @@ abstract class StringScaler {
         return '$prefix${scaledNumber.fractionalPart.toStringAsGlyph()}';
       }
 
-      return NumberFormat.decimalPattern().format(
+      // No grouping: "1,500" reads back as 1.5 on the server (R11).
+      return (NumberFormat.decimalPattern()..turnOffGrouping()).format(
         (scaledNumber.toDouble() * math.pow(10, decimals)).round() /
             math.pow(10, decimals),
       );

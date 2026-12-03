@@ -36,4 +36,34 @@ void main() {
     const none = Recipe(name: "foo", items: [milk]);
     expect(none.withYields(2).items.single.description, "2 ליטר");
   });
+
+  test("scales the server's amounts from the exact yield (D30)", () {
+    const rice = RecipeItem(
+      name: "אורז",
+      description: "1 כוס (200 גרם), שטוף",
+      amount: 1,
+      unit: "כוס",
+      note: "(200 גרם), שטוף",
+    );
+    const salt =
+        RecipeItem(name: "מלח", description: "לפי הטעם", note: "לפי הטעם");
+    const soup = Recipe(
+      name: "מרק",
+      items: [rice, salt],
+      yields: 2,
+      yieldsAmount: 1.5,
+      yieldsUnit: "ליטר",
+    );
+    final big = soup.withYields(3);
+    expect(big.items.first.description, "2 כוס, שטוף");
+    expect(big.items.last.description, "לפי הטעם");
+    expect(soup.withYields(1.5), same(soup));
+    expect(soup.withYields(.75).items.first.description, "½ כוס, שטוף");
+    // A new whole yield from the edit page drops the exact one.
+    expect(soup.copyWith(yields: 4).yieldsAmount, isNull);
+    expect(soup.copyWith(yields: 4).yieldsUnit, isNull);
+    expect(soup.copyWith(yields: 4).toJson()['yields_unit'], '');
+    expect(soup.toJson()['yields_unit'], 'ליטר');
+    expect(soup.copyWith(name: "x").yieldsAmount, 1.5);
+  });
 }

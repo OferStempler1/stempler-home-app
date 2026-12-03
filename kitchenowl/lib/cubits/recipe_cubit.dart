@@ -123,8 +123,7 @@ class RecipeCubit extends Cubit<RecipeState> {
     emit(RecipeState(
       recipe: recipe,
       updateState: state.updateState,
-      selectedYields:
-          state.selectedYields ?? baseYields(recipe.yields).toDouble(),
+      selectedYields: state.selectedYields ?? baseYields(recipe.madeAmount),
       shoppingLists: shoppingLists != null ? await shoppingLists : const [],
       household: (await household) ?? state.household,
       inHouseholdRecipe: inHouseholdRecipe,
@@ -247,14 +246,21 @@ final class RecipeState extends Equatable {
   bool get isScaled =>
       selectedYields != null &&
       selectedYields! > 0 &&
-      selectedYields != baseYields(recipe.yields);
+      selectedYields != baseYields(recipe.madeAmount);
 
   Fraction? get scaleFactor =>
-      isScaled ? yieldsFactor(selectedYields!, recipe.yields) : null;
+      isScaled ? yieldsFactor(selectedYields!, recipe.madeAmount) : null;
 
   /// The planner keeps whole servings.
-  int? get plannerYields =>
-      isScaled ? selectedYields!.round().clamp(1, 999) : null;
+  /// The plan counts servings, so an amount in litres is turned back into
+  /// servings of the recipe.
+  int? get plannerYields => isScaled
+      ? (selectedYields! /
+              baseYields(recipe.madeAmount) *
+              baseYields(recipe.yields))
+          .round()
+          .clamp(1, 999)
+      : null;
 
   bool get isOwningHousehold =>
       household != null && recipe.householdId == household!.id;

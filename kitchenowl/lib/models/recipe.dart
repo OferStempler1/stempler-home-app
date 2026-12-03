@@ -33,6 +33,11 @@ class Recipe extends Model {
   /// Shared with every user of the app (server `public`).
   final bool isPublic;
 
+  /// What the recipe makes, exactly (D30): 1.5 "ליטר". Null: [yields]
+  /// servings, or nothing when that is 0.
+  final double? yieldsAmount;
+  final String? yieldsUnit;
+
   /// The household's cook log (server `cooked_count`, `last_cooked_at`).
   final int cookedCount;
   final DateTime? lastCookedAt;
@@ -63,7 +68,12 @@ class Recipe extends Model {
     this.isPublic = false,
     this.cookedCount = 0,
     this.lastCookedAt,
+    this.yieldsAmount,
+    this.yieldsUnit,
   });
+
+  /// The amount scaling starts from: the exact one, else the servings.
+  double get madeAmount => yieldsAmount ?? yields.toDouble();
 
   factory Recipe.fromJson(Map<String, dynamic> map) {
     List<RecipeItem> items = const [];
@@ -114,6 +124,8 @@ class Recipe extends Model {
       likedBy: List<int>.from(map['liked_by'] ?? const []),
       isPublic: map['public'] ?? false,
       cookedCount: map['cooked_count'] ?? 0,
+      yieldsAmount: (map['yields_amount'] as num?)?.toDouble(),
+      yieldsUnit: map['yields_unit'],
       lastCookedAt: map['last_cooked_at'] == null
           ? null
           : DateTime.fromMillisecondsSinceEpoch(map['last_cooked_at']),
@@ -140,6 +152,8 @@ class Recipe extends Model {
     bool? isPublic,
     int? cookedCount,
     Nullable<DateTime>? lastCookedAt,
+    Nullable<double>? yieldsAmount,
+    Nullable<String>? yieldsUnit,
   }) =>
       Recipe(
         id: id,
@@ -156,6 +170,17 @@ class Recipe extends Model {
         likedBy: likedBy ?? this.likedBy,
         isPublic: isPublic ?? this.isPublic,
         cookedCount: cookedCount ?? this.cookedCount,
+        // New whole servings from the edit page replace the exact amount.
+        yieldsAmount: (yieldsAmount ??
+                Nullable(yields == null || yields == this.yields
+                    ? this.yieldsAmount
+                    : null))
+            .value,
+        yieldsUnit: (yieldsUnit ??
+                Nullable(yields == null || yields == this.yields
+                    ? this.yieldsUnit
+                    : null))
+            .value,
         lastCookedAt: (lastCookedAt ?? Nullable(this.lastCookedAt)).value,
         imageHash: imageHash,
         image: image ?? this.image,
@@ -170,8 +195,8 @@ class Recipe extends Model {
   /// (yields 0) counts as written for 1, so it can still be doubled.
   Recipe withYields(num? yields) {
     if (yields == null || yields <= 0) return this;
-    if (yields == baseYields(this.yields)) return this;
-    final factor = yieldsFactor(yields.toDouble(), this.yields);
+    if (yields == baseYields(madeAmount)) return this;
+    final factor = yieldsFactor(yields.toDouble(), madeAmount);
 
     return copyWith(
       items: items.map((item) => item.withFactor(factor)).toList(),
@@ -202,6 +227,8 @@ class Recipe extends Model {
         isPublic,
         cookedCount,
         lastCookedAt,
+        yieldsAmount,
+        yieldsUnit,
       ];
 
   @override
@@ -212,6 +239,9 @@ class Recipe extends Model {
         "cook_time": cookTime,
         "prep_time": prepTime,
         "yields": yields,
+        if (yieldsAmount != null) "yields_amount": yieldsAmount,
+        // Without an exact amount the unit goes too ("" clears; absent keeps).
+        "yields_unit": yieldsAmount == null ? "" : yieldsUnit ?? "",
         "source": source,
         "visibility": visibility.index,
         if (image != null) "photo": image,

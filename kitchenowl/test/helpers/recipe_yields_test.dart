@@ -45,4 +45,13 @@ void main() {
     expect(StringScaler.scaleAmount('2 כוסות (200 גרם)', yieldsFactor(1, 1)),
         '2 כוסות (200 גרם)');
   });
+
+  test('amounts for the list: dot decimals', () {
+    expect(toListAmount('1½ כוסות, שטופות'), '1.5 כוסות, שטופות');
+    expect(toListAmount('⅓ כוס'), '0.333 כוס');
+    expect(toListAmount('⅙ כוס'), '0.167 כוס');
+    expect(StringScaler.scale('250 גרם', yieldsFactor(6, 1)), '1500 גרם');
+    expect(toListAmount('2 כוסות'), '2 כוסות');
+    expect(toListAmount('לפי הטעם'), 'לפי הטעם');
+  });
 }

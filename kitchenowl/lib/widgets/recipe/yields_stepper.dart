@@ -2,17 +2,22 @@ import 'package:kitchenowl/helpers/recipe_yields.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// "מתכון ל- [− 2 +] הגשות": half steps up to 2, whole above; tapping the
-/// number types any amount (½, 1.5). A recipe without servings scales "פי".
+/// "מתכון ל- [− 2 +] ליטר": half steps up to 2, whole above; tapping the
+/// number types any amount (½, 1.5). A recipe that makes no stated amount
+/// scales "פי".
 class YieldsStepper extends StatelessWidget {
   final double value;
-  final int yields;
+
+  /// What the recipe makes as written (0: unknown) and in what ("ליטר").
+  final double made;
+  final String? unit;
   final ValueChanged<double> onChanged;
 
   const YieldsStepper({
     super.key,
     required this.value,
-    required this.yields,
+    required this.made,
+    this.unit,
     required this.onChanged,
   });
 
@@ -40,7 +45,7 @@ class YieldsStepper extends StatelessWidget {
 
     return Row(
       children: [
-        Text(yields > 0 ? loc.recipeYieldsFor : loc.recipeYieldsTimes,
+        Text(made > 0 ? loc.recipeYieldsFor : loc.recipeYieldsTimes,
             style: style),
         const SizedBox(width: 8),
         IconButton.outlined(
@@ -68,9 +73,14 @@ class YieldsStepper extends StatelessWidget {
           onPressed: () => onChanged(stepYields(value, 1)),
           icon: const Icon(Icons.add_rounded),
         ),
-        if (yields > 0) ...[
+        if (made > 0) ...[
           const SizedBox(width: 8),
-          Flexible(child: Text(loc.yields, style: style)),
+          Flexible(
+            child: Text(
+              (unit ?? '').isNotEmpty ? unit! : loc.yields,
+              style: style,
+            ),
+          ),
         ],
       ],
     );

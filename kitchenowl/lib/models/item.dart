@@ -262,6 +262,12 @@ class ShoppinglistItem extends ItemWithDescription {
 class RecipeItem extends ItemWithDescription {
   final bool optional;
 
+  /// The server's reading of [description] (D30): the leading amount, the
+  /// unit after it and the rest. No amount ("לפי הטעם"): not scalable.
+  final double? amount;
+  final String? unit;
+  final String? note;
+
   const RecipeItem({
     super.id,
     required super.name,
@@ -272,6 +278,9 @@ class RecipeItem extends ItemWithDescription {
     super.category,
     super.icon,
     this.optional = false,
+    this.amount,
+    this.unit,
+    this.note,
   });
 
   factory RecipeItem.fromJson(Map<String, dynamic> map) => RecipeItem(
@@ -284,6 +293,9 @@ class RecipeItem extends ItemWithDescription {
         optional: map['optional'],
         category:
             map['category'] != null ? Category.fromJson(map['category']) : null,
+        amount: (map['amount'] as num?)?.toDouble(),
+        unit: map['unit'],
+        note: map['note'],
       );
 
   factory RecipeItem.fromItem({
@@ -308,8 +320,12 @@ class RecipeItem extends ItemWithDescription {
   Map<String, dynamic> toJson() => super.toJson()
     ..addAll({
       "optional": optional,
+      if (amount != null) "amount": amount,
+      if (unit != null) "unit": unit,
+      if (note != null) "note": note,
     });
 
+  /// A new [description] drops the server's reading of the old one.
   @override
   RecipeItem copyWith({
     String? name,
@@ -328,15 +344,37 @@ class RecipeItem extends ItemWithDescription {
         ordering: ordering,
         isDefault: isDefault,
         defaultKey: defaultKey,
+        amount: description == null ? amount : null,
+        unit: description == null ? unit : null,
+        note: description == null ? note : null,
       );
 
   RecipeItem withFactor(
     Fraction factor, {
     bool addDescriptionWhenEmpty = true,
   }) {
-    if (!addDescriptionWhenEmpty) return this;
+    if (!addDescriptionWhenEmpty || factor.toDouble() == 1) return this;
+    final a = amount;
+    // Before track N (or an offline copy from then): read the text here.
+    if (a == null && note == null) {
+      return copyWith(
+          description: StringScaler.scaleAmount(description, factor));
+    }
+    if (a == null) return this; // "לפי הטעם" stays as written
+    // "<amount> <unit>, <note>", which R11 reads back to the same unit.
+    // Bracketed equivalents ("(200 גרם)") don't scale, so they go.
+    final rest = (note ?? '')
+        .replaceAll(RegExp(r'\([^()]*\)'), '')
+        .split(',')
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty)
+        .join(', ');
+    final head = [
+      StringScaler.scale((a * factor.toDouble()).toString(), Fraction(1), 3),
+      if ((unit ?? '').isNotEmpty) unit,
+    ].join(' ');
 
-    return copyWith(description: StringScaler.scaleAmount(description, factor));
+    return copyWith(description: rest.isEmpty ? head : '$head, $rest');
   }
 
   Item toItem() => Item(

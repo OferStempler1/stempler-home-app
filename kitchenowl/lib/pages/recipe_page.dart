@@ -281,8 +281,9 @@ class _RecipePageState extends State<RecipePage> {
                     sliver: SliverToBoxAdapter(
                       child: YieldsStepper(
                         value: state.selectedYields ??
-                            baseYields(state.recipe.yields).toDouble(),
-                        yields: state.recipe.yields,
+                            baseYields(state.recipe.madeAmount),
+                        made: state.recipe.madeAmount,
+                        unit: state.recipe.yieldsUnit,
                         onChanged: cubit.setSelectedYields,
                       ),
                     ),

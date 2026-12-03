@@ -1,3 +1,4 @@
+import 'package:kitchenowl/helpers/recipe_yields.dart';
 import 'package:kitchenowl/models/model.dart';
 import 'package:kitchenowl/models/recipe.dart';
 
@@ -24,7 +25,10 @@ class RecipePlan extends Model {
 
   Recipe get recipeWithYields {
     if (yields == null || yields! <= 0) return recipe;
-    return recipe.withYields(yields!);
+    // Servings back into the recipe's own amount (litres, say).
+    return recipe.withYields(
+      yields! * baseYields(recipe.madeAmount) / baseYields(recipe.yields),
+    );
   }
 
   @override
