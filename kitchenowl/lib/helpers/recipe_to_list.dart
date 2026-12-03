@@ -115,6 +115,14 @@ String toListDescription(String recipe, String description,
 /// The recipe's name in a recipe line.
 String recipeTitle(String line) => line.split(': ').first;
 
+/// The names of the recipes a list entry's [description] came from.
+List<String> recipeTitles(String description) =>
+    splitRecipeNote(parseFlags(description).text)
+        .recipes
+        .map(recipeTitle)
+        .toSet()
+        .toList();
+
 /// [items] of [recipe] as they go on a list: under the household's own name
 /// for the item when one of [known] matches, with [toListDescription]. An
 /// item already in [onList] (by its list name) gets a measure note only.

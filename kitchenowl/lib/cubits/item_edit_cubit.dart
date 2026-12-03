@@ -1,6 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/kitchenowl.dart';
+import 'package:collection/collection.dart';
+import 'package:kitchenowl/app.dart';
+import 'package:kitchenowl/helpers/recipe_to_list.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
@@ -60,8 +63,35 @@ class ItemEditCubit<T extends Item> extends Cubit<ItemEditState> {
             return -1;
           }
         }));
-      emit(state.copyWith(recipes: recipes));
+      // Awaited first: state is read after, so edits made meanwhile stay.
+      final fromNote = await _fromNote(recipes.map((r) => r.id).toSet());
+      if (isClosed) return;
+      emit(state.copyWith(recipes: [...recipes, ...fromNote]));
     }
+  }
+
+  /// The household recipes this entry's note says it came from ("🍴שקשוקה"),
+  /// found by name: the list item may differ from the recipe's own item
+  /// ("עגבניה" went on as "עגבניות"), so the server's "used in" misses them.
+  Future<List<Recipe>> _fromNote(Set<int?> shown) async {
+    if (_item is! ItemWithDescription || household == null || App.isOffline) {
+      return const [];
+    }
+    final found = <Recipe>[];
+    for (final title in recipeTitles(state.description)) {
+      final hits = await ApiService.getInstance()
+          .searchRecipe(household!, title)
+          .catchError((_) => null);
+      final r = hits?.firstWhereOrNull((r) => r.name.trim() == title.trim());
+      if (r != null &&
+          !shown.contains(r.id) &&
+          found.every((f) => f.id != r.id)) {
+        // No items: the row then shows no other ingredient's amount.
+        found.add(r.copyWith(items: const []));
+      }
+    }
+
+    return found;
   }
 
   Future<void> saveItem() async {
