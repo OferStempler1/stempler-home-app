@@ -6,6 +6,7 @@ import 'package:kitchenowl/models/user.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/services/storage/mem_storage.dart';
 import 'package:kitchenowl/services/storage/storage.dart';
+import 'package:kitchenowl/services/storage/transaction_storage.dart';
 import 'package:kitchenowl/services/transaction_handler.dart';
 import 'package:kitchenowl/platform/dart_html/dart_html.dart' as html;
 
@@ -278,6 +279,15 @@ class AuthCubit extends Cubit<AuthState> {
     bool storeData = true,
   }) async {
     if (url == null || url.isEmpty) return;
+    // Cached lists and queued changes belong to one server; a build that
+    // predates this check counts as another server.
+    final prefs = PreferenceStorage.getInstance();
+    if (!kIsWeb && await prefs.read(key: 'cacheServer') != url) {
+      await MemStorage.getInstance().clearAll();
+      await TransactionStorage.getInstance().clearTransactions();
+      await prefs.delete(key: "lastHouseholdId");
+      await prefs.write(key: 'cacheServer', value: url);
+    }
     await ApiService.connectTo(url, refreshToken: token);
     if (storeData && ApiService.getInstance().isConnected()) {
       if (!kIsWeb) {
