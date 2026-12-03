@@ -902,5 +902,6 @@
   "recipePhotoDelete": "למחוק את התמונה?",
   "recipePhotoLimit": "אפשר עד {count} תמונות למתכון",
   "mcpConnection": "חיבור ל־Claude (MCP)",
-  "mcpCopyAddress": "העתקת הכתובת"
+  "mcpCopyAddress": "העתקת הכתובת",
+  "recipeSite": "אתר"
 }

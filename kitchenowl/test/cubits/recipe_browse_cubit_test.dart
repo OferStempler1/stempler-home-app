@@ -7,10 +7,12 @@ import 'package:kitchenowl/models/tag.dart';
 Recipe r(int id, String name,
         {int time = 0,
         List<int> liked = const [],
-        List<String> tags = const []}) =>
+        List<String> tags = const [],
+        String source = ''}) =>
     Recipe(
       id: id,
       name: name,
+      source: source,
       time: time,
       likedBy: liked,
       tags: {for (final t in tags) Tag(name: t)},
@@ -43,6 +45,22 @@ void main() {
           ['סלט', 'מרק עדשים']);
       expect(names(const RecipeFilter(kosher: RecipeKosher.dairy)), ['שקשוקה']);
       expect(names(const RecipeFilter(query: 'מרק')), ['מרק עדשים']);
+    });
+
+    test('site matches the source host without www; copies only on the server',
+        () {
+      final fromSites = [
+        r(1, 'סלט', source: 'https://foody.co.il/foody_recipe/x/'),
+        r(2, 'פתיתים', source: 'https://www.10dakot.co.il/recipe/y/'),
+        r(3, 'חומוס', source: 'kitchenowl:///recipe/12'),
+      ];
+      List<String> on(Set<String> sites) => RecipeFilter(sites: sites)
+          .apply(fromSites)
+          .map((e) => e.name)
+          .toList();
+      expect(on({'10dakot.co.il'}), ['פתיתים']);
+      expect(on({'10dakot.co.il', 'foody.co.il'}), ['פתיתים', 'סלט']);
+      expect(const RecipeFilter(sites: {'foody.co.il'}).isEmpty, isFalse);
     });
 
     test('orders: fastest puts unknown last, loved by likes', () {
@@ -86,6 +104,10 @@ void main() {
             'tags': 'מרקים,קינוחים',
             'sort': 'quickest',
           });
+      expect(
+          const RecipeFilter(sites: {'foody.co.il', '10dakot.co.il'})
+              .toQuery(0, 10)['site'],
+          'foody.co.il,10dakot.co.il');
       expect(f.cleared().isEmpty, isTrue);
       expect(f.cleared().query, ' עוף ');
       expect(f.copyWith(time: () => null).time, isNull);

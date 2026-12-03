@@ -1126,5 +1126,6 @@
   "recipePhotoLimit": "Up to {count} photos per recipe",
   "@recipePhotoLimit": {"placeholders": {"count": {"type": "int", "example": "50"}}},
   "mcpConnection": "Claude connection (MCP)",
-  "mcpCopyAddress": "Copy address"
+  "mcpCopyAddress": "Copy address",
+  "recipeSite": "Website"
 }

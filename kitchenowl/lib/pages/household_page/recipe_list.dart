@@ -9,6 +9,7 @@ import 'package:kitchenowl/models/member.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/recipe_filter.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
+import 'package:kitchenowl/services/api/recipe_sites.dart';
 import 'package:kitchenowl/services/transaction_handler.dart';
 import 'package:kitchenowl/services/transactions/recipe.dart';
 import 'package:kitchenowl/widgets/recipe_card.dart';
@@ -41,6 +42,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
       isOffline: () => App.isOffline,
     );
     _loadTags();
+    _loadSites();
   }
 
   /// Food types the server has (R20 facets); the fixed list until then.
@@ -55,6 +57,18 @@ class _RecipeListPageState extends State<RecipeListPage> {
         setState(() => _tags = tags);
       }
     } catch (_) {} // the fixed list stays
+  }
+
+  /// Websites the recipes come from (R20 facets); none offline or on an older server.
+  List<String> _sites = const [];
+
+  Future<void> _loadSites() async {
+    if (App.isOffline) return;
+    try {
+      final sites = await ApiService.getInstance()
+          .getRecipeFacetSites(listCubit.household);
+      if (mounted && sites != null) setState(() => _sites = sites);
+    } catch (_) {} // no site chip
   }
 
   @override
@@ -130,6 +144,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
                   filter: filter,
                   members: members,
                   tags: _tags,
+                  sites: _sites,
                   onChanged: cubit.setFilter,
                 ),
                 if (!filter.isEmpty)
@@ -306,12 +321,16 @@ class _FilterChips extends StatelessWidget {
 
   /// Tag names offered under "סוג"; kosher ones get their own chip.
   final List<String> tags;
+
+  /// Websites offered under "אתר".
+  final List<String> sites;
   final void Function(RecipeFilter) onChanged;
 
   const _FilterChips({
     required this.filter,
     required this.members,
     required this.tags,
+    required this.sites,
     required this.onChanged,
   });
 
@@ -393,6 +412,23 @@ class _FilterChips extends StatelessWidget {
           if (picked != null) onChanged(filter.copyWith(types: picked));
         },
       ),
+      if (sites.isNotEmpty || filter.sites.isNotEmpty)
+        _chip(
+          context,
+          label: loc.recipeSite,
+          selected: filter.sites.isNotEmpty,
+          onTap: () async {
+            final picked = await _pickMany<String>(
+              context,
+              title: loc.recipeSite,
+              options: {
+                for (final s in {...sites, ...filter.sites}) s: s
+              },
+              selected: filter.sites,
+            );
+            if (picked != null) onChanged(filter.copyWith(sites: picked));
+          },
+        ),
       // Only when some recipe carries a kosher tag: it filters on tags.
       if (filter.kosher != null || kosherTags.values.any(tags.contains))
         _chip(
@@ -493,6 +529,8 @@ class _ActiveFilters extends StatelessWidget {
         chip(t, filter.copyWith(types: {...filter.types}..remove(t))),
       if (filter.kosher != null)
         chip(kosherTags[filter.kosher]!, filter.copyWith(kosher: () => null)),
+      for (final s in filter.sites)
+        chip(s, filter.copyWith(sites: {...filter.sites}..remove(s))),
       TextButton(
         onPressed: () => onChanged(filter.cleared()),
         child: Text(loc.recipeClearAll),
