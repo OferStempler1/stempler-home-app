@@ -25,11 +25,15 @@ class ItemQuantitySheet extends StatefulWidget {
 
 class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
   late final TextEditingController quantity, unit, note;
+  late bool important, unavailable;
 
   @override
   void initState() {
     super.initState();
-    final parsed = parseQuantity(widget.item.description);
+    final flags = parseFlags(widget.item.description);
+    important = flags.important;
+    unavailable = flags.unavailable;
+    final parsed = parseQuantity(flags.text);
     quantity = TextEditingController(text: parsed.quantity);
     unit = TextEditingController(text: parsed.unit);
     note = TextEditingController(text: parsed.note);
@@ -45,8 +49,10 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
 
   void _step(int delta) => quantity.text = stepQuantity(quantity.text, delta);
 
-  void _save() => Navigator.of(context)
-      .pop(formatQuantity(quantity.text, unit.text, note.text));
+  void _save() => Navigator.of(context).pop(withFlags(
+      formatQuantity(quantity.text, unit.text, note.text),
+      important: important,
+      unavailable: unavailable));
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +116,24 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
             children: [
               for (final u in ItemQuantitySheet.units)
                 ActionChip(label: Text(u), onPressed: () => unit.text = u),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              FilterChip(
+                avatar: const Text('❗'),
+                label: Text(loc.itemImportant),
+                selected: important,
+                onSelected: (v) => setState(() => important = v),
+              ),
+              FilterChip(
+                avatar: const Text('🚫'),
+                label: Text(loc.itemUnavailable),
+                selected: unavailable,
+                onSelected: (v) => setState(() => unavailable = v),
+              ),
             ],
           ),
           const SizedBox(height: 8),

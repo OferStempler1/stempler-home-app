@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 class SelectableButtonCard extends StatefulWidget {
   final String title;
+  final TextDecoration? titleDecoration;
   final IconData? icon;
   final String? description;
   final bool selected;
@@ -14,6 +15,7 @@ class SelectableButtonCard extends StatefulWidget {
     super.key,
     this.icon,
     required this.title,
+    this.titleDecoration,
     this.description,
     this.onPressed,
     this.onLongPressed,
@@ -97,6 +99,7 @@ class _SelectableButtonCardState extends State<SelectableButtonCard> {
                     child: Text(
                       widget.title,
                       style: TextStyle(
+                        decoration: widget.titleDecoration,
                         color: widget.selected
                             ? Theme.of(context).colorScheme.onPrimary
                             : null,

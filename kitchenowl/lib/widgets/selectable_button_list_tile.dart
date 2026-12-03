@@ -3,6 +3,7 @@ import 'package:kitchenowl/styles/dynamic.dart';
 
 class SelectableButtonListTile extends StatefulWidget {
   final String title;
+  final TextDecoration? titleDecoration;
   final IconData? icon;
   final String? description;
   final bool selected;
@@ -15,6 +16,7 @@ class SelectableButtonListTile extends StatefulWidget {
   const SelectableButtonListTile({
     super.key,
     required this.title,
+    this.titleDecoration,
     this.icon,
     this.description,
     required this.selected,
@@ -60,6 +62,7 @@ class _SelectableButtonListTileState extends State<SelectableButtonListTile> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+              decoration: widget.titleDecoration,
               color: !widget.raised
                   ? Theme.of(context).textTheme.bodyMedium!.color!.withAlpha(85)
                   : Theme.of(context)

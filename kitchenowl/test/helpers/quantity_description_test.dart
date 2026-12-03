@@ -24,4 +24,16 @@ void main() {
     expect(stepQuantity("1", -1), "");
     expect(stepQuantity("1.5", 1), "2.5");
   });
+
+  test("Flags round-trip next to quantity and note", () {
+    final d = withFlags("2 ק״ג, טרי", important: true, unavailable: true);
+    expect(d, "2 ק״ג, טרי #חשוב #לא_היה");
+    final f = parseFlags(d);
+    expect(f, (text: "2 ק״ג, טרי", important: true, unavailable: true));
+    expect(parseQuantity(f.text), (quantity: "2", unit: "ק״ג", note: "טרי"));
+    expect(parseFlags("#חשוב"), (text: "", important: true, unavailable: false));
+    // A tag glued to other text is the user's text, not a flag.
+    expect(parseFlags("x#חשוב").important, false);
+    expect(withFlags(""), "");
+  });
 }

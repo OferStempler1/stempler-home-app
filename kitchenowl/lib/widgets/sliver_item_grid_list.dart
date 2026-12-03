@@ -67,6 +67,7 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
                   (onPressed ?? Nullable((item) => openMenu(context, item)))
                       .value,
               raised: shoppingListStyle.allRaised,
+              struckThrough: shoppingListStyle.struckThrough,
               onLongPressed:
                   (onLongPressed ?? Nullable((item) => openMenu(context, item)))
                       .value,

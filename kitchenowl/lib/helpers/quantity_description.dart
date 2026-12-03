@@ -26,3 +26,27 @@ String stepQuantity(String quantity, int delta) {
       ? value.round().toString()
       : value.toString();
 }
+
+// shortcut: flags are hashtags inside the free-text description because the
+// hosted server has no field for them, so other KitchenOwl clients show the
+// raw tags. Move them to a real field once the family runs its own server.
+const importantTag = '#חשוב', unavailableTag = '#לא_היה';
+final _flagTag = RegExp(r'(^|\s)(#חשוב|#לא_היה)(?=\s|$)');
+
+/// Splits the flag tags off a description; [text] is the rest.
+({String text, bool important, bool unavailable}) parseFlags(String text) {
+  final tags = _flagTag.allMatches(text).map((m) => m[2]).toSet();
+
+  return (
+    text: text.replaceAll(_flagTag, '').trim(),
+    important: tags.contains(importantTag),
+    unavailable: tags.contains(unavailableTag),
+  );
+}
+
+/// Inverse of [parseFlags].
+String withFlags(String text,
+        {bool important = false, bool unavailable = false}) =>
+    [text.trim(), if (important) importantTag, if (unavailable) unavailableTag]
+        .where((s) => s.isNotEmpty)
+        .join(' ');
