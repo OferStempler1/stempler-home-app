@@ -455,10 +455,13 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
       if (loadedItems.isEmpty ||
           !loadedItems.any((e) =>
               normalizeItemName(e.name) == normalizeItemName(queryName))) {
-        loadedItems.add(ItemWithDescription(
-          name: queryName,
-          description: queryDescription ?? '',
-        ));
+        // First, so new text is offered before partial matches.
+        loadedItems.insert(
+            0,
+            ItemWithDescription(
+              name: queryName,
+              description: queryDescription ?? '',
+            ));
       }
       resState = SearchShoppinglistCubitState(
         shoppinglists: shoppingLists,

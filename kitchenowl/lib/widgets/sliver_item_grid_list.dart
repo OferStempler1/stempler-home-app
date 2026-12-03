@@ -6,6 +6,7 @@ import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/widgets/shopping_list/quantity_stepper.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/helpers/build_context_extension.dart';
+import 'package:kitchenowl/helpers/category_color.dart';
 import 'package:kitchenowl/helpers/default_units.dart';
 import 'package:kitchenowl/helpers/url_launcher.dart';
 import 'package:kitchenowl/kitchenowl.dart';
@@ -16,6 +17,7 @@ import 'package:kitchenowl/models/update_value.dart';
 import 'package:kitchenowl/pages/item_page.dart';
 import 'package:kitchenowl/services/transaction_handler.dart';
 import 'package:kitchenowl/services/transactions/shoppinglist.dart';
+import 'package:kitchenowl/widgets/selectable_button_list_tile.dart';
 import 'package:kitchenowl/widgets/shopping_item.dart';
 import 'package:kitchenowl/widgets/shopping_list/item_quantity_sheet.dart';
 
@@ -176,26 +178,17 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
   }
 
   Widget _newItemRow(BuildContext context, T item, void Function(T) add) {
-    final scheme = Theme.of(context).colorScheme;
-    final description = item is ItemWithDescription ? item.description : '';
+    final colors = newItemColors(context);
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      elevation: 0,
-      color: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: scheme.primary),
-      ),
-      child: ListTile(
-        leading: Icon(Icons.add_circle_outline_rounded, color: scheme.primary),
-        title: Text(
-          AppLocalizations.of(context)!.itemAddNew(item.name),
-          style: TextStyle(color: scheme.primary),
-        ),
-        subtitle: description.isEmpty ? null : Text(description),
-        onTap: () => add(item),
-      ),
+    return SelectableButtonListTile(
+      title: AppLocalizations.of(context)!.itemAddNew(item.name),
+      icon: Icons.add_rounded,
+      selected: false,
+      background: colors.background,
+      accent: colors.accent,
+      listStyle: shoppingListStyle.listStyle,
+      description: item is ItemWithDescription ? item.description : null,
+      onPressed: () => add(item),
     );
   }
 

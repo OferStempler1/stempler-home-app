@@ -313,9 +313,13 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                   onSubmitted: () {
                     final state = cubit.state;
                     if (state is SearchShoppinglistCubitState) {
-                      if (state.result.first is! ShoppinglistItem) {
-                        cubit.add(state.result.first);
-                      }
+                      // Enter adds the best saved match as before; the new
+                      // item row (no id, now first) only when nothing matched.
+                      final first = state.result.firstWhere(
+                        (e) => e.id != null,
+                        orElse: () => state.result.first,
+                      );
+                      if (first is! ShoppinglistItem) cubit.add(first);
                     } else {
                       cubit.search(searchController.text);
                     }
