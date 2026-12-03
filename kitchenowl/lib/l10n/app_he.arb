@@ -745,6 +745,7 @@
   "recipeSourceCommunity": "קהילה",
   "recipeShared": "משותף עם כולם",
   "recipeFilterNone": "ללא סינון",
+  "itemNotSavedYet": "עוד לא נשמר, נסו שוב בעוד רגע",
   "recipeEmpty": "אין מתכונים, התחל ביצירת אחד!",
   "recipeEmptySearch": "לא נמצאו מתכונים :(",
   "recipeGoToInHousehold": "כבר קיים/נוסף, עבור למתכון ב",

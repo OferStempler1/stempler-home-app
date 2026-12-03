@@ -102,11 +102,17 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
         cubit != null &&
         household != null &&
         shoppingListStyle.isList;
-    final key = ValueKey('${item.id}-${item.name}');
+    // By name: a row added a moment ago keeps its stepper when its id arrives.
+    final key = ValueKey('item-${item.name}');
     final add = isSearch && !onList && item is! ShoppinglistItem
         ? (onPressed ?? Nullable((item) => openMenu(context, item))).value
         : null;
     if (add != null && item.id == null) return _newItemRow(context, item, add);
+    // In a search, the name opens the amount sheet; only "+" adds.
+    void Function(T)? addWithSheet = add == null
+        ? null
+        : (item) => _openQuantitySheet(context, _withDescription(item),
+            addWith: (d) => add(_withDescription(item, d) as T));
 
     final tile = ShoppingItemWidget<T>(
       key: onList ? null : ObjectKey(item),
@@ -116,7 +122,8 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
       listStyle: shoppingListStyle.listStyle,
       onPressed: onList
           ? (item) => openMenu(context, item)
-          : (onPressed ?? Nullable((item) => openMenu(context, item))).value,
+          : addWithSheet ??
+              (onPressed ?? Nullable((item) => openMenu(context, item))).value,
       raised: add != null ? true : shoppingListStyle.allRaised,
       struckThrough: shoppingListStyle.struckThrough,
       onLongPressed: onList
@@ -127,7 +134,10 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
           ? QuantityStepper(
               description: item.description,
               defaultUnit: guessUnit(item),
-              onSave: (d) => _saveDescription(cubit, household, item, d),
+              onSave: (d) =>
+                  _saveDescription(context, cubit, household, item, d),
+              // In a search, "−" at 1 undoes the add.
+              onRemove: isSearch ? () => _delete(context, cubit, item) : null,
             )
           : add != null
               ? _addButton(context, () => add(item))
@@ -169,7 +179,8 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
   Widget _newItemRow(BuildContext context, T item, void Function(T) add) {
     final colors = newItemColors(context);
 
-    // Same + as saved items: one tap creates the item with the typed amount.
+    // Same + as saved items: one tap creates and adds it with the typed
+    // amount, then the row turns into the stepper.
     return SelectableButtonListTile(
       title: AppLocalizations.of(context)!.itemAddNew(item.name),
       icon: Icons.fiber_new_rounded,
@@ -178,7 +189,8 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
       accent: colors.accent,
       listStyle: shoppingListStyle.listStyle,
       description: item is ItemWithDescription ? item.description : null,
-      onPressed: () => add(item),
+      onPressed: () => _openQuantitySheet(context, _withDescription(item),
+          addWith: (d) => add(_withDescription(item, d) as T)),
       extraOption: _addButton(context, () => add(item)),
     );
   }
@@ -193,12 +205,16 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
       );
 
   Future<void> _saveDescription(
+    BuildContext context,
     ShoppinglistCubit? cubit,
     Household household,
     ShoppinglistItem item,
     String description,
   ) async {
     if (description == item.description) return;
+    final listed = await _listed(context, cubit, item);
+    if (listed == null) return;
+    item = listed;
     cubit?.addLocally(item.copyWith(description: description));
     await TransactionHandler.getInstance()
         .runTransaction(TransactionShoppingListUpdateItem(
@@ -209,6 +225,46 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
     ));
     onRefresh?.call();
   }
+
+  /// [item] with its server id: one created by "+" a moment ago has none
+  /// until the list reloads.
+  Future<ShoppinglistItem?> _listed(
+    BuildContext context,
+    ShoppinglistCubit? cubit,
+    ShoppinglistItem item,
+  ) async {
+    if (item.id != null) return item;
+    ShoppinglistItem? find() => cubit?.state.selectedShoppinglist?.items
+        .firstWhereOrNull((e) => e.id != null && e.name == item.name);
+    // The add may still be on its way (slow network): a few short waits.
+    for (var i = 0; i < 3 && find() == null; i++) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      await cubit?.refresh();
+    }
+    final found = find();
+    if (found == null && context.mounted) {
+      showSnackbar(
+        context: context,
+        content: Text(AppLocalizations.of(context)!.itemNotSavedYet),
+      );
+    }
+    return found;
+  }
+
+  Future<void> _delete(
+    BuildContext context,
+    ShoppinglistCubit cubit,
+    ShoppinglistItem item,
+  ) async {
+    final listed = await _listed(context, cubit, item);
+    if (listed != null) await cubit.delete(listed);
+  }
+
+  static ItemWithDescription _withDescription(Item item, [String? d]) =>
+      ItemWithDescription.fromItem(
+        item: item,
+        description: d ?? (item is ItemWithDescription ? item.description : ''),
+      );
 
   Future<void> openMenu(BuildContext context, Item item) async {
     final url =
@@ -250,10 +306,13 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
     );
   }
 
+  /// The amount, unit and note sheet. With [addWith] the item is not on the
+  /// list yet and saving adds it with that description.
   Future<void> _openQuantitySheet(
     BuildContext context,
-    ShoppinglistItem item,
-  ) async {
+    ItemWithDescription item, {
+    void Function(String description)? addWith,
+  }) async {
     final household = context.readOrNull<HouseholdCubit>()?.state.household;
     final cubit = context.readOrNull<ShoppinglistCubit>();
     final result = await showKitchenOwlBottomSheet<
@@ -280,21 +339,35 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
                   return (await api.getCategories(household))
                       ?.lastWhereOrNull((c) => c.name == name);
                 },
-          onOpenFullEditor: () {
-            Navigator.of(ctx).pop();
-            _openItemPage(context, item);
-          },
+          onOpenFullEditor: item.id == null
+              ? null
+              : () {
+                  Navigator.of(ctx).pop();
+                  _openItemPage(context, item);
+                },
         ),
       ),
     );
     if (result == null || household == null) return;
     // The description belongs to this list entry; the category to the item
     // itself, everywhere it appears, so it goes through the item update.
-    await _saveDescription(cubit, household, item, result.description);
-    if (result.category?.id != item.category?.id) {
+    var target = item;
+    if (addWith != null) {
+      addWith(result.description);
+      // A new item gets its id from the add; the category needs it.
+      if (item.id == null && result.category?.id != item.category?.id) {
+        target = await _listed(
+                context, cubit, ShoppinglistItem.fromItem(item: item)) ??
+            item;
+      }
+    } else if (item is ShoppinglistItem) {
+      await _saveDescription(
+          context, cubit, household, item, result.description);
+    }
+    if (target.id != null && result.category?.id != item.category?.id) {
       await TransactionHandler.getInstance().runTransaction(
         TransactionItemUpdate(
-          item: item.copyWith(category: Nullable(result.category)),
+          item: target.copyWith(category: Nullable(result.category)),
         ),
       );
       onRefresh?.call();

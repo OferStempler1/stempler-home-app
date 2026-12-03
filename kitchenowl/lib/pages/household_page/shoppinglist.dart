@@ -339,8 +339,10 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     );
   }
 
-  void _add(ShoppinglistCubit cubit, Item item) {
-    cubit.add(item);
+  /// "+" keeps the search open so the row becomes a stepper; Enter closes it
+  /// for the next item.
+  void _add(ShoppinglistCubit cubit, Item item, {bool stayInSearch = true}) {
+    cubit.add(item, stayInSearch: stayInSearch);
     setState(() => _added = item.name);
     // Long enough for a young reader; a new add restarts it.
     _addedTimer?.cancel();
@@ -629,7 +631,9 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                             (e) => e.id != null,
                             orElse: () => state.result.first,
                           );
-                          if (first is! ShoppinglistItem) _add(cubit, first);
+                          if (first is! ShoppinglistItem) {
+                            _add(cubit, first, stayInSearch: false);
+                          }
                         } else {
                           cubit.search(searchController.text);
                         }

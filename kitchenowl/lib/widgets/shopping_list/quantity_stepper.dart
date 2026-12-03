@@ -10,11 +10,15 @@ class QuantityStepper extends StatefulWidget {
   final String defaultUnit;
   final void Function(String description) onSave;
 
+  /// "−" at 1 takes the item off the list; without it "−" stops at 1.
+  final VoidCallback? onRemove;
+
   const QuantityStepper({
     super.key,
     required this.description,
     required this.defaultUnit,
     required this.onSave,
+    this.onRemove,
   });
 
   @override
@@ -57,13 +61,22 @@ class _QuantityStepperState extends State<QuantityStepper> {
             .quantity;
     final atOne = (num.tryParse(quantity.replaceAll(',', '.')) ?? 1) <= 1;
 
+    // Sizes match the search rows' big "+", which this "+" replaces in place.
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          visualDensity: VisualDensity.compact,
+          style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
           tooltip: '-1',
-          onPressed: atOne ? null : () => _step(-1),
+          onPressed: !atOne
+              ? () => _step(-1)
+              : widget.onRemove == null
+                  ? null
+                  : () {
+                      _pending?.cancel();
+                      _pending = null;
+                      widget.onRemove!();
+                    },
           icon: const Icon(Icons.remove_rounded),
         ),
         SizedBox(
@@ -74,11 +87,11 @@ class _QuantityStepperState extends State<QuantityStepper> {
             style: Theme.of(context).textTheme.titleMedium,
           ),
         ),
-        IconButton(
-          visualDensity: VisualDensity.compact,
+        IconButton.filledTonal(
+          style: IconButton.styleFrom(minimumSize: const Size(52, 52)),
           tooltip: '+1',
           onPressed: () => _step(1),
-          icon: const Icon(Icons.add_rounded),
+          icon: const Icon(Icons.add_rounded, size: 28),
         ),
       ],
     );

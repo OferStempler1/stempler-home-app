@@ -936,6 +936,7 @@
   "recipeSourceCommunity": "Community",
   "recipeShared": "Shared with everyone",
   "recipeFilterNone": "Any",
+  "itemNotSavedYet": "Not saved yet, try again in a moment",
   "recipeEmpty": "No recipes, start by adding one!",
   "recipeEmptySearch": "No recipes found :(",
   "recipeGenerate": "Generate recipe with AI",

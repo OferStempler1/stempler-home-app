@@ -14,7 +14,9 @@ class ItemQuantitySheet extends StatefulWidget {
   static const units = ['יח׳', 'ק״ג', 'גרם', 'ליטר', 'מ״ל', 'חבילה'];
 
   final ItemWithDescription item;
-  final VoidCallback onOpenFullEditor;
+
+  /// Null for an item not saved yet, which has no page.
+  final VoidCallback? onOpenFullEditor;
   final List<Category> categories;
 
   /// Creates a category by name and returns it, or null on failure.
@@ -23,7 +25,7 @@ class ItemQuantitySheet extends StatefulWidget {
   const ItemQuantitySheet({
     super.key,
     required this.item,
-    required this.onOpenFullEditor,
+    this.onOpenFullEditor,
     this.categories = const [],
     this.onCreateCategory,
   });
@@ -237,14 +239,15 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
                 decoration: InputDecoration(labelText: loc.itemNote),
               ),
             ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: widget.onOpenFullEditor,
-                icon: const Icon(Icons.edit_outlined),
-                label: Text(loc.edit),
+            if (widget.onOpenFullEditor != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: widget.onOpenFullEditor,
+                  icon: const Icon(Icons.edit_outlined),
+                  label: Text(loc.edit),
+                ),
               ),
-            ),
           ],
         ),
       ),

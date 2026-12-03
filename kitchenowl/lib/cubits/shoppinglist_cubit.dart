@@ -204,7 +204,9 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     ));
   }
 
-  Future<void> add(Item item) async {
+  /// Adds [item]. With [stayInSearch] the search stays open and its row turns
+  /// into the amount stepper; otherwise the search closes.
+  Future<void> add(Item item, {bool stayInSearch = false}) async {
     final _state = state;
     // An item added bare gets the unit the family last used for it: once it
     // is on the list it leaves the history, so this is the only chance.
@@ -220,7 +222,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     addLocally(ShoppinglistItem.fromItem(item: item));
     // From the state after addLocally: the one read above lacks the item.
     final added = state;
-    if (added is SearchShoppinglistCubitState) {
+    if (added is SearchShoppinglistCubitState && !stayInSearch) {
       emit(added.toStateWithoutSearch());
     }
     if (_state.selectedShoppinglist == null) return;
@@ -235,8 +237,15 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
         (t) => t is TransactionShoppingListAddItem && t.item.name == name)) {
       if (!_queued.isClosed) _queued.add(name);
     }
-    // A refresh already running fetched the lists before this add.
-    await refresh(query: '', fresh: true);
+    // A refresh already running fetched the lists before this add. A search
+    // still open reloads with its text, so the new row gets its server id.
+    final now = state;
+    await refresh(
+      // The newest typed text, so a search typed meanwhile is not dropped.
+      query:
+          now is SearchShoppinglistCubitState ? (_typedQuery ?? now.query) : '',
+      fresh: true,
+    );
   }
 
   void addLocally(ShoppinglistItem item, [int? shoppinglistId]) {
@@ -247,14 +256,19 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     if (shoppinglist == null) return;
 
     final l = List.of(shoppinglist.items);
-    l.removeWhere((e) => e.id == item.id || e.name == item.name);
+    // Items added a moment ago have no id: only a real id may match.
+    l.removeWhere(
+        (e) => (item.id != null && e.id == item.id) || e.name == item.name);
     l.add(item);
     ShoppinglistSorting.sortShoppinglistItems(l, state.sorting);
     final recent = List.of(shoppinglist.recentItems);
     recent.removeWhere((e) => e.name == item.name);
     if (_state is SearchShoppinglistCubitState) {
       final result = List.of(_state.result);
-      final index = result.indexWhere((e) => e.id == item.id);
+      // A new item has no id yet: its row is found by name.
+      final index = result.indexWhere((e) => item.id != null
+          ? e.id == item.id
+          : normalizeItemName(e.name) == normalizeItemName(item.name));
       if (index >= 0) {
         result.removeAt(index);
         result.insert(
