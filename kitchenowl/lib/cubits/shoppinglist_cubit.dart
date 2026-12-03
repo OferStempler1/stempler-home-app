@@ -208,8 +208,10 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
       }
     }
     addLocally(ShoppinglistItem.fromItem(item: item));
-    if (_state is SearchShoppinglistCubitState) {
-      emit(_state.toStateWithoutSearch());
+    // From the state after addLocally: the one read above lacks the item.
+    final added = state;
+    if (added is SearchShoppinglistCubitState) {
+      emit(added.toStateWithoutSearch());
     }
     if (_state.selectedShoppinglist == null) return;
     await TransactionHandler.getInstance()
