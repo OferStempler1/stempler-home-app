@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:kitchenowl/cubits/shoppinglist_cubit.dart';
+import 'package:kitchenowl/helpers/build_context_extension.dart';
 import 'package:kitchenowl/helpers/category_color.dart';
 import 'package:kitchenowl/helpers/default_units.dart';
 import 'package:kitchenowl/helpers/quantity_description.dart';
@@ -57,6 +59,10 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
     final tinted = isRaised && !struckThrough;
     final category = item.category;
     final scheme = Theme.of(context).colorScheme;
+    // Colours follow the household's category order; outside the list page
+    // there is no cubit and they fall back to the category id.
+    final categories =
+        context.readOrNull<ShoppinglistCubit>()?.state.categories ?? const [];
 
     return gridStyle
         ? SelectableButtonCard(
@@ -75,10 +81,10 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
             background: !tinted
                 ? null
                 : category != null
-                    ? categoryTint(context, category)
+                    ? categoryTint(context, category, categories)
                     : scheme.surface,
             accent: tinted && category != null
-                ? categoryColor(context, category)
+                ? categoryColor(context, category, categories)
                 : null,
             // On-the-list rows in search get a primary outline; rows with
             // no category a hairline instead of a tint.
