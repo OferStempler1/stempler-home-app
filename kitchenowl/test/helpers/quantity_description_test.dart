@@ -1,0 +1,27 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kitchenowl/helpers/quantity_description.dart';
+
+void main() {
+  test("Quantity and unit round-trip", () {
+    for (final text in ["2 ק״ג", "2", "1.5 ליטר", "2 ק״ג, טרי", "3 חבילה"]) {
+      final p = parseQuantity(text);
+      expect(formatQuantity(p.quantity, p.unit, p.note), text);
+    }
+    expect(parseQuantity("2 ק״ג"), (quantity: "2", unit: "ק״ג", note: ""));
+    expect(parseQuantity("200g"), (quantity: "200", unit: "g", note: ""));
+  });
+
+  test("Unparseable text stays a note", () {
+    expect(parseQuantity("טרי מהשוק"),
+        (quantity: "", unit: "", note: "טרי מהשוק"));
+    expect(parseQuantity(""), (quantity: "", unit: "", note: ""));
+    expect(formatQuantity("", "ק״ג", "טרי"), "טרי");
+  });
+
+  test("Stepping never goes below zero", () {
+    expect(stepQuantity("", 1), "1");
+    expect(stepQuantity("2", 1), "3");
+    expect(stepQuantity("1", -1), "");
+    expect(stepQuantity("1.5", 1), "2.5");
+  });
+}

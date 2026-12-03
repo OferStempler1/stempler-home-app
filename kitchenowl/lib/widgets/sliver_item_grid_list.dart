@@ -10,7 +10,10 @@ import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/models/update_value.dart';
 import 'package:kitchenowl/pages/item_page.dart';
+import 'package:kitchenowl/services/transaction_handler.dart';
+import 'package:kitchenowl/services/transactions/shoppinglist.dart';
 import 'package:kitchenowl/widgets/shopping_item.dart';
+import 'package:kitchenowl/widgets/shopping_list/item_quantity_sheet.dart';
 
 /// A Sliver Grid or List depending on the shopping list style
 class SliverItemGridList<T extends Item> extends StatelessWidget {
@@ -93,7 +96,11 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
   Future<void> openMenu(BuildContext context, Item item) async {
     final url =
         item is ItemWithDescription ? extractSingleUrl(item.description) : null;
-    if (url == null) return _openItemPage(context, item);
+    if (url == null) {
+      return item is ShoppinglistItem && shoppingList != null
+          ? _openQuantitySheet(context, item)
+          : _openItemPage(context, item);
+    }
 
     await showKitchenOwlBottomSheet<void>(
       context: context,
@@ -124,6 +131,39 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _openQuantitySheet(
+    BuildContext context,
+    ShoppinglistItem item,
+  ) async {
+    final household = context.readOrNull<HouseholdCubit>()?.state.household;
+    final description = await showKitchenOwlBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ItemQuantitySheet(
+          item: item,
+          onOpenFullEditor: () {
+            Navigator.of(ctx).pop();
+            _openItemPage(context, item);
+          },
+        ),
+      ),
+    );
+    if (description == null ||
+        description == item.description ||
+        household == null) return;
+    await TransactionHandler.getInstance()
+        .runTransaction(TransactionShoppingListUpdateItem(
+      household: household,
+      shoppinglist: shoppingList!,
+      item: item,
+      description: description,
+    ));
+    onRefresh?.call();
   }
 
   Future<void> _openItemPage(BuildContext context, Item item) async {
