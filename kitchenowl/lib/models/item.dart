@@ -1,4 +1,5 @@
 import 'package:fraction/fraction.dart';
+import 'package:kitchenowl/models/user.dart';
 import 'package:kitchenowl/helpers/string_scaler.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/model.dart';
@@ -156,6 +157,9 @@ class ShoppinglistItem extends ItemWithDescription {
   final int? createdById;
   final DateTime? createdAt;
 
+  /// Who last added or edited the entry; null when unknown.
+  final User? updatedBy;
+
   const ShoppinglistItem({
     super.id,
     required super.name,
@@ -167,6 +171,7 @@ class ShoppinglistItem extends ItemWithDescription {
     super.isDefault,
     this.createdById,
     this.createdAt,
+    this.updatedBy,
   });
 
   factory ShoppinglistItem.fromJson(Map<String, dynamic> map) {
@@ -185,6 +190,8 @@ class ShoppinglistItem extends ItemWithDescription {
               .toLocal()
           : null,
       createdById: map['created_by'],
+      updatedBy:
+          map['updated_by'] != null ? User.fromJson(map['updated_by']) : null,
     );
   }
 
@@ -227,16 +234,26 @@ class ShoppinglistItem extends ItemWithDescription {
         ordering: ordering,
         isDefault: isDefault,
         defaultKey: defaultKey,
+        createdAt: createdAt,
+        createdById: createdById,
+        updatedBy: updatedBy,
       );
 
   @override
-  List<Object?> get props => super.props + [createdAt, createdById];
+  List<Object?> get props => super.props + [createdAt, createdById, updatedBy];
 
   @override
   Map<String, dynamic> toJsonWithId() => super.toJsonWithId()
     ..addAll({
       "created_at": createdAt?.toUtc().millisecondsSinceEpoch,
       "created_by": createdById,
+      if (updatedBy != null)
+        "updated_by": {
+          "id": updatedBy!.id,
+          "name": updatedBy!.name,
+          "username": updatedBy!.username,
+          "photo": updatedBy!.image,
+        },
     });
 }
 

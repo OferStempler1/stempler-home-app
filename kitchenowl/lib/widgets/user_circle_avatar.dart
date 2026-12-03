@@ -25,7 +25,8 @@ class UserCircleAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initials = userInitials(user.name);
+    final initials =
+        userInitials(user.name.trim().isNotEmpty ? user.name : user.username);
 
     return CircleAvatar(
       foregroundImage: user.image?.isEmpty ?? true

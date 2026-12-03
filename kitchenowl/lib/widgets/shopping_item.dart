@@ -64,13 +64,13 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
     // there is no cubit and they fall back to the category id.
     final listCubit = context.readOrNull<ShoppinglistCubit>();
     final categories = listCubit?.state.categories ?? const [];
-    final authorId = item is ShoppinglistItem
-        ? (item as ShoppinglistItem).createdById
-        : null;
-    final author = authorId == null
+    // Last editor from the server, else whoever added it if still a member.
+    final listItem = item is ShoppinglistItem ? item as ShoppinglistItem : null;
+    final author = listItem == null
         ? null
-        : listCubit?.household.member
-            ?.firstWhereOrNull((m) => m.id == authorId);
+        : listItem.updatedBy ??
+            listCubit?.household.member
+                ?.firstWhereOrNull((m) => m.id == listItem.createdById);
     final trailing = author == null
         ? extraOption
         : Row(
