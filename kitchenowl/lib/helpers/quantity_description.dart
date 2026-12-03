@@ -78,10 +78,3 @@ String stepDescription(String description, int delta,
     unavailable: flags.unavailable,
   );
 }
-
-// shortcut: the hosted server records every removal from a list as bought, so
-// a delete first tags the description and the bought section hides tagged
-// entries. Use a real delete once the family runs its own server.
-const deletedTag = '#נמחק';
-bool isDeleted(String description) =>
-    RegExp(r'(^|\s)#נמחק(?=\s|$)').hasMatch(description);

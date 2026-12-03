@@ -34,7 +34,8 @@ void main() {
     final f = parseFlags(d);
     expect(f, (text: "2 ק״ג, טרי", important: true, unavailable: true));
     expect(parseQuantity(f.text), (quantity: "2", unit: "ק״ג", note: "טרי"));
-    expect(parseFlags("#חשוב"), (text: "", important: true, unavailable: false));
+    expect(
+        parseFlags("#חשוב"), (text: "", important: true, unavailable: false));
     // A tag glued to other text is the user's text, not a flag.
     expect(parseFlags("x#חשוב").important, false);
     expect(withFlags(""), "");
@@ -45,8 +46,6 @@ void main() {
     expect(stepDescription("2 ק״ג, טרי #חשוב", 1), "3 ק״ג, טרי #חשוב");
     expect(stepDescription("1 ק״ג #לא_היה", -1), "1 ק״ג #לא_היה");
     expect(stepDescription("טרי", 1, "יח׳"), "2 יח׳, טרי");
-    expect(isDeleted("2 ק״ג #נמחק"), true);
-    expect(isDeleted("#נמחקים"), false);
   });
 
   test("No amount shows one of the guessed unit", () {

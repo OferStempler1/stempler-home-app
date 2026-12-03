@@ -7,7 +7,6 @@ import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/helpers/item_name.dart';
 import 'package:kitchenowl/helpers/item_search.dart';
 import 'package:kitchenowl/helpers/default_units.dart';
-import 'package:kitchenowl/helpers/quantity_description.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
@@ -147,7 +146,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
       forceOffline: true,
       saveTransaction: false,
     );
-    removeLocally(item, data["shoppinglist"]["id"]);
+    removeLocally(item, shoppinglistId: data["shoppinglist"]["id"]);
   }
 
   /// The text last typed; a slower answer for older text is not shown.
@@ -278,29 +277,27 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     }
   }
 
-  /// Takes [item] off the list without it showing as bought; see [deletedTag].
+  /// Takes [item] off the list without it showing as bought.
   Future<void> delete(ShoppinglistItem item) async {
     final list = state.selectedShoppinglist;
     if (list == null) return;
-    final tagged = "${item.description} $deletedTag".trim();
-    removeLocally(item.copyWith(description: tagged));
-    final handler = TransactionHandler.getInstance();
-    if (!await handler.runTransaction(TransactionShoppingListUpdateItem(
-          household: household,
-          shoppinglist: list,
-          item: item,
-          description: tagged,
-        )) ||
-        !await handler.runTransaction(TransactionShoppingListRemoveItem(
-          household: household,
-          shoppinglist: list,
-          item: item,
-        ))) {
+    removeLocally(item, deleted: true);
+    if (!await TransactionHandler.getInstance()
+        .runTransaction(TransactionShoppingListRemoveItem(
+      household: household,
+      shoppinglist: list,
+      item: item,
+      deleted: true,
+    ))) {
       await refresh();
     }
   }
 
-  void removeLocally(ShoppinglistItem item, [int? shoppinglistId]) {
+  void removeLocally(
+    ShoppinglistItem item, {
+    int? shoppinglistId,
+    bool deleted = false,
+  }) {
     final _state = state;
     shoppinglistId ??= _state.selectedShoppinglist?.id;
     if (shoppinglistId == null) return;
@@ -310,8 +307,10 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     final l = List.of(shoppinglist.items);
     l.removeWhere((e) => e.name == item.name);
     final recent = List.of(shoppinglist.recentItems);
-    recent.removeWhere((e) => e.name == item.name);
-    recent.insert(0, ItemWithDescription.fromItem(item: item));
+    if (!deleted) {
+      recent.removeWhere((e) => e.name == item.name);
+      recent.insert(0, ItemWithDescription.fromItem(item: item));
+    }
     if (_state is SearchShoppinglistCubitState) {
       final result = List.of(_state.result);
       final index = result.indexOf(item);

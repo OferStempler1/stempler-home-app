@@ -114,12 +114,15 @@ extension ShoppinglistApi on ApiService {
     ShoppingList shoppinglist,
     ShoppinglistItem item, [
     DateTime? time,
+    bool deleted = false,
   ]) async {
     final res = await delete(
       '${route(shoppinglist: shoppinglist)}/item',
       body: jsonEncode({
         'item_id': item.id,
         if (time != null) 'removed_at': time.toUtc().millisecondsSinceEpoch,
+        // Deleted, not bought: the server keeps no history of it.
+        if (deleted) 'deleted': true,
       }),
     );
 

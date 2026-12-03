@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:kitchenowl/app.dart';
-import 'package:kitchenowl/helpers/quantity_description.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/category.dart';
@@ -65,7 +64,6 @@ class SliverShopinglistItemView extends StatelessWidget {
       main = grids;
     }
     final bought = shoppingList?.recentItems
-            .where((e) => !isDeleted(e.description))
             .take(App.settings.recentItemsCount)
             .toList() ??
         <ItemWithDescription>[];

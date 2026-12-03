@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/services/storage/mem_storage.dart';
+import 'package:kitchenowl/services/transaction.dart';
 import 'package:kitchenowl/services/transactions/shoppinglist.dart';
 
 const household = Household(id: 1);
@@ -56,5 +58,31 @@ void main() {
   test("Offline search ignores diacritics", () async {
     expect(await searchLocally("apple"), ["Äpple"]);
     expect(await searchLocally("creme"), ["Crème fraîche"]);
+  });
+
+  test("A queued delete stays a delete and skips the bought items", () async {
+    const list = ShoppingList(id: 1, name: "Groceries");
+    final queued = Transaction.fromJson(jsonDecode(jsonEncode(
+      TransactionShoppingListRemoveItem(
+        household: household,
+        shoppinglist: list,
+        item: const ShoppinglistItem(id: 2, name: "Milk"),
+        deleted: true,
+      ).toJson(),
+    ))) as TransactionShoppingListRemoveItem;
+    expect(queued.deleted, true);
+
+    await MemStorage.getInstance().writeShoppingLists(household, [
+      ShoppingList(
+        id: 1,
+        name: "Groceries",
+        items: [const ShoppinglistItem(id: 2, name: "Milk")],
+        recentItems: [const ItemWithDescription(id: 3, name: "Äpple")],
+      ),
+    ]);
+    await queued.runLocal();
+    final lists = await MemStorage.getInstance().readShoppingLists(household);
+    expect(lists!.first.items, isEmpty);
+    expect(lists.first.recentItems.map((e) => e.name), ["Äpple"]);
   });
 }

@@ -10,7 +10,6 @@ import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.da
 import 'package:kitchenowl/cubits/settings_cubit.dart';
 import 'package:kitchenowl/cubits/shoppinglist_cubit.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
-import 'package:kitchenowl/helpers/quantity_description.dart';
 import 'package:kitchenowl/helpers/share.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
@@ -468,10 +467,8 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                                   // the list's bought items.
                                   items: state is SearchShoppinglistCubitState
                                       ? state.result
-                                      : state.selectedShoppinglist?.recentItems
-                                              .where((e) =>
-                                                  !isDeleted(e.description))
-                                              .toList() ??
+                                      : state.selectedShoppinglist
+                                              ?.recentItems ??
                                           const [],
                                   categories: state.categories,
                                   shoppingList: state.selectedShoppinglist,

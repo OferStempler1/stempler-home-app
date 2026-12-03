@@ -47,7 +47,7 @@ const _byGram = {
 /// The unit last used for [item] in [history], if any.
 String? previousUnit(Item item, Iterable<ItemWithDescription> history) =>
     history
-        .where((e) => e.name == item.name && !isDeleted(e.description))
+        .where((e) => e.name == item.name)
         .map((e) => parseQuantity(parseFlags(e.description).text).unit)
         .where((u) => u.isNotEmpty)
         .firstOrNull;

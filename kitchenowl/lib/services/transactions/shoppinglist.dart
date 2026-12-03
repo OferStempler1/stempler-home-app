@@ -155,11 +155,15 @@ class TransactionShoppingListRemoveItem extends Transaction<bool> {
   final ShoppingList shoppinglist;
   final ShoppinglistItem item;
 
+  /// Deleted rather than bought: it does not go to the bought items.
+  final bool deleted;
+
   TransactionShoppingListRemoveItem({
     DateTime? timestamp,
     required this.household,
     required this.item,
     required this.shoppinglist,
+    this.deleted = false,
   }) : super.internal(
           timestamp ?? DateTime.now(),
           "TransactionShoppingListDeleteItem",
@@ -173,6 +177,7 @@ class TransactionShoppingListRemoveItem extends Transaction<bool> {
         household: Household.fromJson(map['household']),
         shoppinglist: ShoppingList.fromJson(map['shoppinglist']),
         item: ShoppinglistItem.fromJson(map['item']),
+        deleted: map['deleted'] ?? false,
         timestamp: timestamp,
       );
 
@@ -185,6 +190,7 @@ class TransactionShoppingListRemoveItem extends Transaction<bool> {
       'household': household.toJsonWithId(),
       "shoppinglist": shoppinglist.toJsonWithId(),
       "item": item.toJsonWithId(),
+      "deleted": deleted,
     });
 
   @override
@@ -195,8 +201,10 @@ class TransactionShoppingListRemoveItem extends Transaction<bool> {
         shoppingLists.where((e) => e.id == shoppinglist.id).firstOrNull;
     if (latestShoppingList == null) return false;
     latestShoppingList.items.removeWhere((e) => e.name == item.name);
-    latestShoppingList.recentItems.removeWhere((e) => e.name == item.name);
-    latestShoppingList.recentItems.insert(0, item);
+    if (!deleted) {
+      latestShoppingList.recentItems.removeWhere((e) => e.name == item.name);
+      latestShoppingList.recentItems.insert(0, item);
+    }
     MemStorage.getInstance().writeShoppingLists(household, shoppingLists);
 
     return true;
@@ -206,7 +214,8 @@ class TransactionShoppingListRemoveItem extends Transaction<bool> {
   Future<bool?> runOnline() {
     runLocal();
 
-    return ApiService.getInstance().removeItem(shoppinglist, item, timestamp);
+    return ApiService.getInstance()
+        .removeItem(shoppinglist, item, timestamp, deleted);
   }
 }
 
