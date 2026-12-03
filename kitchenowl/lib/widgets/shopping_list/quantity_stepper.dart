@@ -56,18 +56,68 @@ class _QuantityStepperState extends State<QuantityStepper> {
 
   @override
   Widget build(BuildContext context) {
-    final quantity =
-        shownQuantity(parseFlags(_description).text, widget.defaultUnit)
-            .quantity;
-    final atOne = (num.tryParse(quantity.replaceAll(',', '.')) ?? 1) <= 1;
+    final shown =
+        shownQuantity(parseFlags(_description).text, widget.defaultUnit);
+    final atOne = (num.tryParse(shown.quantity.replaceAll(',', '.')) ?? 1) <= 1;
+    final theme = Theme.of(context);
+    // A small pill to see, a 48dp target to tap (padded tap target).
+    final style = IconButton.styleFrom(
+      fixedSize: const Size(44, 32),
+      minimumSize: const Size(44, 32),
+      padding: EdgeInsets.zero,
+      tapTargetSize: MaterialTapTargetSize.padded,
+    );
 
-    // Sizes match the search rows' big "+", which this "+" replaces in place.
-    return Row(
+    // "+" over the amount over "−". Number and unit sit in fixed slots that
+    // meet in the middle, so they line up from card to card.
+    return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Same circle as "+", so the number sits visibly in the middle.
+        IconButton.filledTonal(
+          style: style,
+          tooltip: '+1',
+          onPressed: () => _step(1),
+          icon: const Icon(Icons.add_rounded, size: 20),
+        ),
+        SizedBox(
+          width: 68,
+          child: Row(
+            children: [
+              SizedBox(
+                width: 31,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Text(
+                    shown.quantity,
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              SizedBox(
+                width: 31,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    shown.unit,
+                    maxLines: 1,
+                    style: theme.textTheme.labelMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
         IconButton.outlined(
-          style: IconButton.styleFrom(minimumSize: const Size(52, 52)),
+          style: style,
           tooltip: '-1',
           onPressed: !atOne
               ? () => _step(-1)
@@ -78,21 +128,7 @@ class _QuantityStepperState extends State<QuantityStepper> {
                       _pending = null;
                       widget.onRemove!();
                     },
-          icon: const Icon(Icons.remove_rounded, size: 28),
-        ),
-        SizedBox(
-          width: 28,
-          child: Text(
-            quantity,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ),
-        IconButton.filledTonal(
-          style: IconButton.styleFrom(minimumSize: const Size(52, 52)),
-          tooltip: '+1',
-          onPressed: () => _step(1),
-          icon: const Icon(Icons.add_rounded, size: 28),
+          icon: const Icon(Icons.remove_rounded, size: 20),
         ),
       ],
     );

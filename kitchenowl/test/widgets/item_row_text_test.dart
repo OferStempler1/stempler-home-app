@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kitchenowl/styles/themes.dart';
 import 'package:kitchenowl/widgets/selectable_button_list_tile.dart';
-import 'package:kitchenowl/widgets/shopping_list/quantity_stepper.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -38,11 +37,6 @@ void main() {
                   selected: true,
                   icon: Icons.shopping_basket,
                   description: 'מוצרי חלב · 2 חבילות',
-                  extraOption: QuantityStepper(
-                    description: '2',
-                    defaultUnit: '',
-                    onSave: (_) {},
-                  ),
                 ),
               ]),
             ),

@@ -93,7 +93,7 @@ void main() {
 
     expect(cubit.list, market);
     expect(cubit.items!.map((i) => (i.name, i.description)),
-        [('חלב', '1.5 ליטר')]);
+        [('חלב', '1.5 ליטר, 🍴מרק: 1.5 ליטר')]);
     expect(
         (await SharedPreferences.getInstance()).getInt('recipeIngredientsList'),
         market.id);

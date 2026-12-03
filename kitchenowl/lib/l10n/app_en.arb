@@ -1125,6 +1125,8 @@
   "recipePhotoDelete": "Delete this photo?",
   "recipePhotoLimit": "Up to {count} photos per recipe",
   "@recipePhotoLimit": {"placeholders": {"count": {"type": "int", "example": "50"}}},
+  "recipeLikedByNone": "Nobody yet",
+  "recipeLikedByTitle": "Who likes this recipe?",
   "mcpConnection": "Claude connection (MCP)",
   "mcpCopyAddress": "Copy address",
   "recipeSite": "Website"

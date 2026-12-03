@@ -50,7 +50,11 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
     unavailable = flags.unavailable;
     final parsed = shownQuantity(flags.text, guessUnit(widget.item));
     quantity = TextEditingController(text: parsed.quantity);
-    unit = TextEditingController(text: parsed.unit);
+    // A closed set: anything else (an old "חבילה", a typed word) shows as יח׳.
+    unit = TextEditingController(
+        text: ItemQuantitySheet.units.contains(parsed.unit)
+            ? parsed.unit
+            : unitPiece);
     note = TextEditingController(text: parsed.note);
     _initial = _result();
   }
@@ -66,7 +70,9 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
   void _step(int delta) => quantity.text = stepQuantity(quantity.text, delta);
 
   String _result() => withFlags(
-        formatQuantity(quantity.text, unit.text, note.text),
+        // A picked unit needs an amount to stick: an empty one means 1.
+        formatQuantity(quantity.text.trim().isEmpty ? '1' : quantity.text,
+            unit.text, note.text),
         important: important,
         unavailable: unavailable,
       );
@@ -153,17 +159,6 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
                     onSubmitted: (_) => _save(),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ValueListenableBuilder(
-                    valueListenable: unit,
-                    builder: (context, value, _) => TextField(
-                      controller: unit,
-                      textDirection: textDirectionOf(value.text),
-                      decoration: InputDecoration(labelText: loc.itemUnit),
-                    ),
-                  ),
-                ),
                 IconButton.outlined(
                   onPressed: () => _step(-1),
                   icon: const Icon(Icons.remove),
@@ -179,7 +174,11 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
               spacing: 8,
               children: [
                 for (final u in ItemQuantitySheet.units)
-                  ActionChip(label: Text(u), onPressed: () => unit.text = u),
+                  ChoiceChip(
+                    label: Text(u),
+                    selected: unit.text == u,
+                    onSelected: (_) => setState(() => unit.text = u),
+                  ),
               ],
             ),
             const SizedBox(height: 12),

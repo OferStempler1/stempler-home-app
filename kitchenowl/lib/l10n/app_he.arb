@@ -901,6 +901,8 @@
   "recipeOtherLists": "רשימות אחרות ({number})",
   "recipePhotoDelete": "למחוק את התמונה?",
   "recipePhotoLimit": "אפשר עד {count} תמונות למתכון",
+  "recipeLikedByNone": "עוד לא סומן",
+  "recipeLikedByTitle": "מי אוהב את המתכון?",
   "mcpConnection": "חיבור ל־Claude (MCP)",
   "mcpCopyAddress": "העתקת הכתובת",
   "recipeSite": "אתר"
