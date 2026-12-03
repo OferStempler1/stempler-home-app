@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/kitchenowl.dart';
+import 'package:kitchenowl/models/member.dart';
 import 'package:kitchenowl/models/user.dart';
 
 class UserListTile extends StatelessWidget {
@@ -40,7 +41,9 @@ class UserListTile extends StatelessWidget {
                           .id)
               ? ' (${AppLocalizations.of(context)!.you})'
               : '')),
-      subtitle: Text("@${user.username}" +
+      subtitle: Text((user is Member && (user as Member).profile
+              ? AppLocalizations.of(context)!.memberProfile
+              : "@${user.username}") +
           (showEmail
               ? "\n${user.email ?? AppLocalizations.of(context)!.none}"
               : "")),

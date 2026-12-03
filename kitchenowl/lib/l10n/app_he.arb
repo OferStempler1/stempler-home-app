@@ -911,5 +911,7 @@
   "householdJoinTitle": "הזמנה למשק בית",
   "householdJoinBody": "{name} מזמין/ה אותך להצטרף ל\"{household}\"",
   "householdJoin": "הצטרפות",
-  "householdInviteExpired": "הקישור פג תוקף או לא קיים. בקשו קישור חדש."
+  "householdInviteExpired": "הקישור פג תוקף או לא קיים. בקשו קישור חדש.",
+  "memberAddProfile": "הוספת בן משפחה בלי חשבון",
+  "memberProfile": "בלי חשבון"
 }

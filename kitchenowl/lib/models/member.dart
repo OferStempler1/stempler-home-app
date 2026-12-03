@@ -5,6 +5,9 @@ class Member extends User {
   final bool admin;
   final double balance;
 
+  /// A name-only family member with no account (no login, never owner).
+  final bool profile;
+
   const Member({
     required super.id,
     required super.name,
@@ -14,6 +17,7 @@ class Member extends User {
     super.serverAdmin = false,
     this.admin = true,
     this.balance = 0,
+    this.profile = false,
   });
 
   factory Member.fromUser(
@@ -39,11 +43,12 @@ class Member extends User {
       balance:
           ((map['expense_balance'] as double? ?? 0) * 100).round().toDouble() /
               100,
+      profile: map['profile'] ?? false,
     );
   }
 
   @override
-  List<Object?> get props => super.props + [owner, admin, balance];
+  List<Object?> get props => super.props + [owner, admin, balance, profile];
 
   @override
   Map<String, dynamic> toJson() => {
@@ -58,6 +63,7 @@ class Member extends User {
         "owner": owner,
         "admin": admin || serverAdmin,
         "expense_balance": balance,
+        "profile": profile,
       };
 
   Member copyWith({
@@ -74,6 +80,7 @@ class Member extends User {
         balance: balance,
         owner: owner,
         serverAdmin: serverAdmin,
+        profile: profile,
       );
 
   bool hasAdminRights() => super.hasServerAdminRights() || admin || owner;

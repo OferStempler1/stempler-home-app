@@ -108,6 +108,35 @@ class _HouseholdMemberPageState extends State<HouseholdMemberPage> {
                 child: CustomScrollView(
                   primary: true,
                   slivers: [
+                    if (hasAdminRights)
+                      SliverToBoxAdapter(
+                        child: ListTile(
+                          leading: const Icon(Icons.person_rounded),
+                          title: Text(
+                            AppLocalizations.of(context)!.memberAddProfile,
+                          ),
+                          onTap: () async {
+                            final loc = AppLocalizations.of(context)!;
+                            final name = await showDialog<String>(
+                              context: context,
+                              builder: (_) => TextDialog(
+                                title: loc.memberAddProfile,
+                                doneText: loc.add,
+                                hintText: loc.name,
+                                isInputValid: (s) => s.trim().isNotEmpty,
+                              ),
+                            );
+                            if (name == null) return;
+                            final ok = await cubit.addProfile(name.trim());
+                            if (!ok && context.mounted) {
+                              showSnackbar(
+                                context: context,
+                                content: Text(loc.error),
+                              );
+                            }
+                          },
+                        ),
+                      ),
                     SliverList(
                       delegate: SliverChildBuilderDelegate(
                         childCount: state.member.length,

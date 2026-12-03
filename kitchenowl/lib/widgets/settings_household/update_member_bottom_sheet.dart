@@ -45,42 +45,44 @@ class _UpdateMemberBottomSheetState extends State<UpdateMemberBottomSheet> {
             user: widget.member,
           ),
           const Divider(),
-          ListTile(
-            title: Text(AppLocalizations.of(context)!.reportUser),
-            leading: const Icon(Icons.report_rounded),
-            trailing: const Icon(Icons.arrow_forward_ios_rounded),
-            enabled:
-                widget.member.id != context.read<AuthCubit>().getUser()?.id &&
-                    !App.isOffline,
-            onTap: () {
-              showDialog(
-                context: context,
-                builder: (context) => ReportDialog(
-                  user: widget.member,
-                ),
-              );
-            },
-          ),
-          if (widget.allowEdit) ...[
+          if (!widget.member.profile)
             ListTile(
-              title: Text(AppLocalizations.of(context)!.parent),
-              subtitle: Text(AppLocalizations.of(context)!.parentRights),
-              leading: const Icon(
-                Icons.admin_panel_settings_rounded,
-              ),
-              enabled: !widget.member.owner,
-              trailing: KitchenOwlSwitch(
-                value: isAdmin,
-                onChanged: widget.member.owner
-                    ? null
-                    : (v) {
-                        widget.putMember(widget.member.copyWith(admin: v));
-                        setState(() {
-                          isAdmin = v;
-                        });
-                      },
-              ),
+              title: Text(AppLocalizations.of(context)!.reportUser),
+              leading: const Icon(Icons.report_rounded),
+              trailing: const Icon(Icons.arrow_forward_ios_rounded),
+              enabled:
+                  widget.member.id != context.read<AuthCubit>().getUser()?.id &&
+                      !App.isOffline,
+              onTap: () {
+                showDialog(
+                  context: context,
+                  builder: (context) => ReportDialog(
+                    user: widget.member,
+                  ),
+                );
+              },
             ),
+          if (widget.allowEdit) ...[
+            if (!widget.member.profile)
+              ListTile(
+                title: Text(AppLocalizations.of(context)!.parent),
+                subtitle: Text(AppLocalizations.of(context)!.parentRights),
+                leading: const Icon(
+                  Icons.admin_panel_settings_rounded,
+                ),
+                enabled: !widget.member.owner,
+                trailing: KitchenOwlSwitch(
+                  value: isAdmin,
+                  onChanged: widget.member.owner
+                      ? null
+                      : (v) {
+                          widget.putMember(widget.member.copyWith(admin: v));
+                          setState(() {
+                            isAdmin = v;
+                          });
+                        },
+                ),
+              ),
             ElevatedButton(
               onPressed: widget.member.owner
                   ? null

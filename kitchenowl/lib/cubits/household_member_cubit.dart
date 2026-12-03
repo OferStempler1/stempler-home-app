@@ -35,6 +35,14 @@ class HouseholdMemberCubit extends Cubit<HouseholdMemberState> {
         .then((value) => refresh());
   }
 
+  Future<bool> addProfile(String name) async {
+    final ok =
+        await ApiService.getInstance().addHouseholdProfile(household, name);
+    await refresh();
+
+    return ok;
+  }
+
   Future<void> putMember(Member member) {
     return ApiService.getInstance()
         .putHouseholdMember(household, member)
