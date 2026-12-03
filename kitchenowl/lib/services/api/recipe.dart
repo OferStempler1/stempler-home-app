@@ -34,10 +34,11 @@ extension RecipeApi on ApiService {
     Household household,
     RecipeFilter filter,
     int page,
+    int limit,
   ) async {
     final res = await get(
       '${householdPath(household)}$baseRoute/browse',
-      queryParameters: filter.toQuery(page),
+      queryParameters: filter.toQuery(page, limit),
       timeout: _TIMEOUT_GET_RECIPES,
     );
     if (res.statusCode == 404) return null; // the route isn't live yet
@@ -48,6 +49,24 @@ extension RecipeApi on ApiService {
     final body = List.from(jsonDecode(res.body));
 
     return body.map((e) => Recipe.fromJson(e)).toList();
+  }
+
+  /// Tag names the browse filters can offer, most used first (R20).
+  Future<List<String>?> getRecipeFacetTags(Household household) async {
+    final res = await get('${householdPath(household)}$baseRoute/facets');
+    if (res.statusCode != 200) return null;
+
+    return [
+      for (final t in jsonDecode(res.body)['tags'] as List) t['name'] as String,
+    ];
+  }
+
+  /// Shares a household recipe with every user, or stops sharing it.
+  Future<bool> setRecipePublic(Recipe recipe, bool shared) async {
+    final path = '$baseRoute/${recipe.id}/public';
+    final res = shared ? await put(path, '{}') : await delete(path);
+
+    return res.statusCode == 200;
   }
 
   Future<List<Recipe>?> getRecipesFiltered(

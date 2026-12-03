@@ -4,16 +4,17 @@ import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/recipe_filter.dart';
 
 typedef BrowsePage = Future<List<Recipe>?> Function(
-    RecipeFilter filter, int page);
+    RecipeFilter filter, int page, int limit);
 
 /// The recipes tab: the household's recipes and the library in one paged
-/// list. "שלי", offline, or a server that can't browse yet (page 0 answers
+/// list. Offline, or a server that can't browse (page 0 answers
 /// null) fall back to the household's own recipes, filtered on the phone.
 /// [fetchPage] throws when the server fails; the tab then offers a retry.
 class RecipeBrowseCubit extends Cubit<RecipeBrowseState> {
   final BrowsePage fetchPage;
   final Future<List<Recipe>> Function() ownRecipes;
   final bool Function() isOffline;
+  final int pageSize;
   int _generation = 0;
   bool _loading = false;
   bool _ownAfterFailure = false; // page 0 failed: our recipes shown instead
@@ -22,6 +23,7 @@ class RecipeBrowseCubit extends Cubit<RecipeBrowseState> {
     required this.fetchPage,
     required this.ownRecipes,
     required this.isOffline,
+    this.pageSize = 20,
     RecipeFilter filter = const RecipeFilter(),
   }) : super(RecipeBrowseState(filter: filter)) {
     _load();
@@ -69,9 +71,7 @@ class RecipeBrowseCubit extends Cubit<RecipeBrowseState> {
 
     List<Recipe>? found;
     try {
-      if (filter.source != RecipeSource.mine && !isOffline()) {
-        found = await fetchPage(filter, page);
-      }
+      if (!isOffline()) found = await fetchPage(filter, page, pageSize);
       if (found == null && page == 0) {
         // The server can't browse (offline, "שלי", or the route isn't live).
         found = filter.apply(await ownRecipes());
@@ -85,7 +85,7 @@ class RecipeBrowseCubit extends Cubit<RecipeBrowseState> {
       var own = const <Recipe>[];
       if (page == 0) {
         // Show what we have, with the retry button under it.
-        own = filter.apply(await ownRecipes());
+        own = filter.apply(await ownRecipes().catchError((_) => <Recipe>[]));
         if (stale()) return;
         _ownAfterFailure = true;
       }
@@ -98,11 +98,15 @@ class RecipeBrowseCubit extends Cubit<RecipeBrowseState> {
     if (stale()) return;
     _loading = false;
     found ??= const [];
+    final kept = found.where(filter.matchesKosher).toList();
+    final allLoaded = found.length < pageSize; // a short page is the last (R19)
     emit(state.copyWith(
-      recipes: [if (page > 0) ...state.recipes, ...found],
+      recipes: [if (page > 0) ...state.recipes, ...kept],
       loadedPages: page + 1,
-      allLoaded: found.isEmpty, // the contract ends a list with an empty page
+      allLoaded: allLoaded,
     ));
+    // A page the kosher filter emptied shows no card to ask for the next one.
+    if (kept.isEmpty && !allLoaded) await _load();
   }
 }
 

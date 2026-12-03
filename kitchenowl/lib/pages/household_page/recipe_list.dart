@@ -34,12 +34,27 @@ class _RecipeListPageState extends State<RecipeListPage> {
     listCubit = BlocProvider.of<RecipeListCubit>(context);
     final household = listCubit.household;
     cubit = RecipeBrowseCubit(
-      fetchPage: (filter, page) =>
-          ApiService.getInstance().browseRecipes(household, filter, page),
+      fetchPage: (filter, page, limit) => ApiService.getInstance()
+          .browseRecipes(household, filter, page, limit),
       ownRecipes: () => TransactionHandler.getInstance()
           .runTransaction(TransactionRecipeGetRecipes(household: household)),
       isOffline: () => App.isOffline,
     );
+    _loadTags();
+  }
+
+  /// Food types the server has (R20 facets); the fixed list until then.
+  List<String> _tags = recipeTypes;
+
+  Future<void> _loadTags() async {
+    if (App.isOffline) return;
+    try {
+      final tags = await ApiService.getInstance()
+          .getRecipeFacetTags(listCubit.household);
+      if (mounted && tags != null && tags.isNotEmpty) {
+        setState(() => _tags = tags);
+      }
+    } catch (_) {} // the fixed list stays
   }
 
   @override
@@ -114,6 +129,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
                 _FilterChips(
                   filter: filter,
                   members: members,
+                  tags: _tags,
                   onChanged: cubit.setFilter,
                 ),
                 if (!filter.isEmpty)
@@ -287,11 +303,15 @@ class _CardFooter extends StatelessWidget {
 class _FilterChips extends StatelessWidget {
   final RecipeFilter filter;
   final List<Member> members;
+
+  /// Tag names offered under "סוג"; kosher ones get their own chip.
+  final List<String> tags;
   final void Function(RecipeFilter) onChanged;
 
   const _FilterChips({
     required this.filter,
     required this.members,
+    required this.tags,
     required this.onChanged,
   });
 
@@ -364,33 +384,39 @@ class _FilterChips extends StatelessWidget {
           final picked = await _pickMany<String>(
             context,
             title: loc.recipeType,
-            options: {for (final t in recipeTypes) t: t},
+            options: {
+              for (final t in tags)
+                if (!kosherTags.containsValue(t)) t: t,
+            },
             selected: filter.types,
           );
           if (picked != null) onChanged(filter.copyWith(types: picked));
         },
       ),
+      // Only when some recipe carries a kosher tag: it filters on tags.
+      if (filter.kosher != null || kosherTags.values.any(tags.contains))
+        _chip(
+          context,
+          label: filter.kosher != null
+              ? kosherTags[filter.kosher]!
+              : loc.recipeKosher,
+          selected: filter.kosher != null,
+          onTap: () async {
+            final picked = await _pickOne<RecipeKosher>(
+              context,
+              title: loc.recipeKosher,
+              options: Map.of(kosherTags),
+              selected: filter.kosher,
+            );
+            if (picked != null) {
+              onChanged(filter.copyWith(kosher: () => picked.value));
+            }
+          },
+        ),
       _chip(
         context,
-        label: filter.kosher != null
-            ? kosherTags[filter.kosher]!
-            : loc.recipeKosher,
-        selected: filter.kosher != null,
-        onTap: () async {
-          final picked = await _pickOne<RecipeKosher>(
-            context,
-            title: loc.recipeKosher,
-            options: Map.of(kosherTags),
-            selected: filter.kosher,
-          );
-          if (picked != null) {
-            onChanged(filter.copyWith(kosher: () => picked.value));
-          }
-        },
-      ),
-      _chip(
-        context,
-        label: sortLabel(loc, filter.sort),
+        label:
+            filter.sort == null ? loc.recipeSort : sortLabel(loc, filter.sort!),
         icon: Icons.swap_vert_rounded,
         selected: false,
         onTap: () async {
@@ -498,13 +524,13 @@ String sourceLabel(AppLocalizations loc, RecipeSource s) => switch (s) {
       RecipeSource.all => loc.recipeSourceAll,
       RecipeSource.mine => loc.recipeMine,
       RecipeSource.library => loc.recipeSourceLibrary,
-      RecipeSource.community => loc.recipeSourceCommunity,
+      RecipeSource.public => loc.recipeSourceCommunity,
     };
 
 String sortLabel(AppLocalizations loc, RecipeSort s) => switch (s) {
       RecipeSort.newest => loc.recipeSortNewest,
-      RecipeSort.fastest => loc.recipeSortFastest,
-      RecipeSort.loved => loc.recipeSortLoved,
+      RecipeSort.quickest => loc.recipeSortFastest,
+      RecipeSort.liked => loc.recipeSortLoved,
     };
 
 /// A single choice. Returns null when dismissed, a box holding null for "none".

@@ -46,16 +46,15 @@ void main() {
     });
 
     test('orders: fastest puts unknown last, loved by likes', () {
-      expect(names(const RecipeFilter(sort: RecipeSort.fastest)),
+      expect(names(const RecipeFilter(sort: RecipeSort.quickest)),
           ['שקשוקה', 'מרק עדשים', 'עוף בתנור', 'סלט']);
       expect(
-          names(const RecipeFilter(sort: RecipeSort.loved)).first, 'עוף בתנור');
+          names(const RecipeFilter(sort: RecipeSort.liked)).first, 'עוף בתנור');
     });
 
     test('library and community sources find none of ours', () {
       expect(names(const RecipeFilter(source: RecipeSource.library)), isEmpty);
-      expect(
-          names(const RecipeFilter(source: RecipeSource.community)), isEmpty);
+      expect(names(const RecipeFilter(source: RecipeSource.public)), isEmpty);
       expect(names(const RecipeFilter(source: RecipeSource.mine)).length, 4);
     });
 
@@ -65,14 +64,28 @@ void main() {
           likedBy: {7, 9},
           time: RecipeTime.upTo60,
           source: RecipeSource.mine);
-      expect(f.toQuery(2), {
+      expect(f.toQuery(2, 20), {
         'page': '2',
+        'limit': '20',
         'query': 'עוף',
         'source': 'mine',
         'liked_by': '7,9',
-        'time': 'upTo60',
-        'sort': 'newest',
+        'max_time': '60',
       });
+      expect(
+          const RecipeFilter(
+            time: RecipeTime.over60,
+            types: {'מרקים', 'קינוחים'},
+            kosher: RecipeKosher.dairy,
+            sort: RecipeSort.quickest,
+          ).toQuery(0, 10),
+          {
+            'page': '0',
+            'limit': '10',
+            'min_time': '61',
+            'tags': 'מרקים,קינוחים',
+            'sort': 'quickest',
+          });
       expect(f.cleared().isEmpty, isTrue);
       expect(f.cleared().query, ' עוף ');
       expect(f.copyWith(time: () => null).time, isNull);
@@ -83,12 +96,13 @@ void main() {
     test('pages the server until an empty page', () async {
       final asked = <int>[];
       final c = RecipeBrowseCubit(
-        fetchPage: (f, p) async {
+        fetchPage: (f, p, l) async {
           asked.add(p);
           return p < 2 ? [r(p * 10, 'מתכון $p')] : [];
         },
         ownRecipes: () async => own,
         isOffline: () => false,
+        pageSize: 1,
       );
       await flush();
       await c.loadMore();
@@ -100,11 +114,57 @@ void main() {
       await c.close();
     });
 
-    test('falls back to own recipes when the server cannot browse', () async {
+    test('a short page ends the list; kosher narrows each page', () async {
+      final asked = <int>[];
       final c = RecipeBrowseCubit(
-        fetchPage: (f, p) async => null,
+        fetchPage: (f, p, l) async {
+          asked.add(p);
+          return [
+            r(1, 'פשטידה', tags: ['חלבי']),
+            r(2, 'עוף', tags: ['בשרי']),
+          ];
+        },
         ownRecipes: () async => own,
         isOffline: () => false,
+        pageSize: 10,
+        filter: const RecipeFilter(kosher: RecipeKosher.dairy),
+      );
+      await flush();
+      await c.loadMore();
+      expect(asked, [0]);
+      expect(c.state.allLoaded, isTrue);
+      expect(c.state.recipes.map((e) => e.name), ['פשטידה']);
+      await c.close();
+    });
+
+    test('a page the kosher filter empties loads the next one', () async {
+      final c = RecipeBrowseCubit(
+        fetchPage: (f, p, l) async => switch (p) {
+          0 => [
+              r(1, 'עוף', tags: ['בשרי'])
+            ],
+          1 => [
+              r(2, 'פשטידה', tags: ['חלבי'])
+            ],
+          _ => [],
+        },
+        ownRecipes: () async => own,
+        isOffline: () => false,
+        pageSize: 1,
+        filter: const RecipeFilter(kosher: RecipeKosher.dairy),
+      );
+      await flush();
+      await flush();
+      expect(c.state.recipes.map((e) => e.name), ['פשטידה']);
+      await c.close();
+    });
+
+    test('falls back to own recipes when the server cannot browse', () async {
+      final c = RecipeBrowseCubit(
+        fetchPage: (f, p, l) async => null,
+        ownRecipes: () async => own,
+        isOffline: () => false,
+        pageSize: 1,
         filter: const RecipeFilter(kosher: RecipeKosher.meat),
       );
       await flush();
@@ -116,10 +176,11 @@ void main() {
     test('a failed later page waits for retry', () async {
       var fail = false;
       final c = RecipeBrowseCubit(
-        fetchPage: (f, p) async =>
+        fetchPage: (f, p, l) async =>
             fail ? throw Exception('500') : [r(p, 'x$p')],
         ownRecipes: () async => own,
         isOffline: () => false,
+        pageSize: 1,
       );
       await flush();
       fail = true;
@@ -137,13 +198,14 @@ void main() {
       var fail = true;
       final asked = <int>[];
       final c = RecipeBrowseCubit(
-        fetchPage: (f, p) async {
+        fetchPage: (f, p, l) async {
           asked.add(p);
           if (fail) throw Exception('500');
           return p == 0 ? [r(50, 'שרת')] : [];
         },
         ownRecipes: () async => own,
         isOffline: () => false,
+        pageSize: 1,
       );
       await flush();
       expect(c.state.failed, isTrue);
@@ -161,9 +223,10 @@ void main() {
         () async {
       var n = 0;
       final c = RecipeBrowseCubit(
-        fetchPage: (f, p) async => p == 0 ? [r(1, 'v${n++}')] : [],
+        fetchPage: (f, p, l) async => p == 0 ? [r(1, 'v${n++}')] : [],
         ownRecipes: () async => own,
         isOffline: () => false,
+        pageSize: 1,
       );
       await flush();
       final refreshing = c.refresh();
@@ -177,13 +240,14 @@ void main() {
 
     test('a slow answer for an old filter is dropped', () async {
       final c = RecipeBrowseCubit(
-        fetchPage: (f, p) async {
+        fetchPage: (f, p, l) async {
           if (f.query == 'old')
             await Future<void>.delayed(const Duration(milliseconds: 20));
           return [r(1, f.query)];
         },
         ownRecipes: () async => own,
         isOffline: () => false,
+        pageSize: 1,
         filter: const RecipeFilter(query: 'old'),
       );
       c.setFilter(const RecipeFilter(query: 'new'));
@@ -194,21 +258,22 @@ void main() {
 
     test('closing mid-load does not throw', () async {
       final c = RecipeBrowseCubit(
-        fetchPage: (f, p) async {
+        fetchPage: (f, p, l) async {
           await Future<void>.delayed(const Duration(milliseconds: 10));
           return [];
         },
         ownRecipes: () async => own,
         isOffline: () => false,
+        pageSize: 1,
       );
       await c.close();
       await Future<void>.delayed(const Duration(milliseconds: 20));
     });
 
-    test('"שלי" and offline never ask the server', () async {
+    test('offline never asks the server', () async {
       var asked = 0;
       final c = RecipeBrowseCubit(
-        fetchPage: (f, p) async {
+        fetchPage: (f, p, l) async {
           asked++;
           return [];
         },

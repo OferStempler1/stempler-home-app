@@ -6,11 +6,12 @@ enum RecipeTime { upTo30, upTo60, over60 }
 enum RecipeKosher { dairy, meat, parve }
 
 /// Where recipes come from: ours, the server library, other families' shared.
-enum RecipeSource { all, mine, library, community }
+enum RecipeSource { all, mine, library, public }
 
-enum RecipeSort { newest, fastest, loved }
+/// Names match the server's `sort` values (recipe-browse R19).
+enum RecipeSort { newest, quickest, liked }
 
-/// Food types offered until the server's facets arrive; they are tag names.
+/// Food types offered when the server's facets can't be read; tag names.
 const recipeTypes = ['מנה עיקרית', 'מרק', 'קינוח', 'סלט', 'ארוחת בוקר', 'מאפה'];
 
 /// Kosher kinds are tag names too.
@@ -31,7 +32,10 @@ class RecipeFilter extends Equatable {
   final RecipeTime? time;
   final Set<String> types;
   final RecipeKosher? kosher;
-  final RecipeSort sort;
+
+  /// Null: the server's order (relevance for a search, else by name); on
+  /// the phone, newest first.
+  final RecipeSort? sort;
 
   const RecipeFilter({
     this.query = '',
@@ -40,7 +44,7 @@ class RecipeFilter extends Equatable {
     this.time,
     this.types = const {},
     this.kosher,
-    this.sort = RecipeSort.newest,
+    this.sort,
   });
 
   /// True when no filter narrows the list (the search text and order aside).
@@ -73,17 +77,23 @@ class RecipeFilter extends Equatable {
   /// Filters cleared, search text and order kept.
   RecipeFilter cleared() => RecipeFilter(query: query, sort: sort);
 
-  // shortcut: parameter names guessed before track M's browse contract; rename when it lands.
-  Map<String, String> toQuery(int page) => {
+  /// The browse route's parameters (recipe-browse R19). Kosher has no server
+  /// filter: [matchesKosher] narrows each page on the phone.
+  Map<String, String> toQuery(int page, int limit) => {
         'page': '$page',
+        'limit': '$limit',
         if (query.trim().isNotEmpty) 'query': query.trim(),
         if (source != RecipeSource.all) 'source': source.name,
         if (likedBy.isNotEmpty) 'liked_by': likedBy.join(','),
-        if (time != null) 'time': time!.name,
+        if (time == RecipeTime.upTo30) 'max_time': '30',
+        if (time == RecipeTime.upTo60) 'max_time': '60',
+        if (time == RecipeTime.over60) 'min_time': '61',
         if (types.isNotEmpty) 'tags': types.join(','),
-        if (kosher != null) 'kosher': kosher!.name,
-        'sort': sort.name,
+        if (sort != null) 'sort': sort!.name,
       };
+
+  bool matchesKosher(Recipe r) =>
+      kosher == null || r.tags.any((t) => t.name == kosherTags[kosher]);
 
   bool matches(Recipe r) {
     final q = query.trim().toLowerCase();
@@ -101,26 +111,25 @@ class RecipeFilter extends Equatable {
     }
     final tags = r.tags.map((t) => t.name).toSet();
     if (types.isNotEmpty && !types.any(tags.contains)) return false;
-    if (kosher != null && !tags.contains(kosherTags[kosher])) return false;
-    return true;
+    return matchesKosher(r);
   }
 
-  /// Filters and orders recipes on the phone (offline, "שלי", or before the
-  /// server can browse). The input is the household's own recipes, so a
-  /// library or community source finds none of them.
+  /// Filters and orders recipes on the phone (offline, or a server that can't
+  /// browse). The input is the household's own recipes, so a library or
+  /// public source finds none of them.
   List<Recipe> apply(Iterable<Recipe> recipes) {
-    if (source == RecipeSource.library || source == RecipeSource.community) {
+    if (source == RecipeSource.library || source == RecipeSource.public) {
       return [];
     }
     final list = recipes.where(matches).toList();
     switch (sort) {
-      case RecipeSort.newest:
+      case RecipeSort.newest || null:
         list.sort((a, b) => (b.id ?? 0).compareTo(a.id ?? 0));
-      case RecipeSort.fastest:
+      case RecipeSort.quickest:
         // Unknown times (0) go last.
         int key(Recipe r) => recipeMinutes(r) == 0 ? 1 << 30 : recipeMinutes(r);
         list.sort((a, b) => key(a).compareTo(key(b)));
-      case RecipeSort.loved:
+      case RecipeSort.liked:
         list.sort((a, b) => b.likedBy.length.compareTo(a.likedBy.length));
     }
     return list;

@@ -29,6 +29,9 @@ class Recipe extends Model {
   /// Ids of the household members who like it (server `liked_by`).
   final List<int> likedBy;
 
+  /// Shared with every user of the app (server `public`).
+  final bool isPublic;
+
   /// The household this recipe belongs to, the contained field is not complete and should only be used for external recipes
   final Household? household;
 
@@ -52,6 +55,7 @@ class Recipe extends Model {
     this.household,
     this.curated = false,
     this.likedBy = const [],
+    this.isPublic = false,
   });
 
   factory Recipe.fromJson(Map<String, dynamic> map) {
@@ -101,6 +105,7 @@ class Recipe extends Model {
           : null,
       curated: map['server_curated'] ?? false,
       likedBy: List<int>.from(map['liked_by'] ?? const []),
+      isPublic: map['public'] ?? false,
     );
   }
 
@@ -121,6 +126,7 @@ class Recipe extends Model {
     int? householdId,
     bool? curated,
     List<int>? likedBy,
+    bool? isPublic,
   }) =>
       Recipe(
         id: id,
@@ -135,6 +141,7 @@ class Recipe extends Model {
         source: source ?? this.source,
         curated: curated ?? this.curated,
         likedBy: likedBy ?? this.likedBy,
+        isPublic: isPublic ?? this.isPublic,
         imageHash: imageHash,
         image: image ?? this.image,
         tags: tags ?? this.tags,
@@ -178,6 +185,7 @@ class Recipe extends Model {
         household,
         curated,
         likedBy,
+        isPublic,
       ];
 
   @override

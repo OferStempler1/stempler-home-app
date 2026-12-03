@@ -14,8 +14,7 @@ bool canShareRecipes(BuildContext context, Household? household) {
   return user != null && h != null && h.hasAdminRights(user);
 }
 
-// shortcut: "shared with everyone" is visibility public until track M names its field.
-bool isShared(Recipe recipe) => recipe.visibility == RecipeVisibility.public;
+bool isShared(Recipe recipe) => recipe.isPublic;
 
 /// Shares or unshares; sharing asks once what it means. True when saved.
 Future<bool> setRecipeShared(
@@ -35,9 +34,7 @@ Future<bool> setRecipeShared(
       )) {
     return false;
   }
-  final ok = await ApiService.getInstance().updateRecipe(recipe.copyWith(
-    visibility: shared ? RecipeVisibility.public : RecipeVisibility.private,
-  ));
+  final ok = await ApiService.getInstance().setRecipePublic(recipe, shared);
   if (!ok && context.mounted) {
     showSnackbar(context: context, content: Text(loc.error));
   }
