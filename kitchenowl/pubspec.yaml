@@ -104,6 +104,10 @@ flutter:
     - assets/illustrations/
 
   fonts:
+    # Assistant (SIL Open Font License 1.1), a variable font: weights 200-800.
+    - family: Assistant
+      fonts:
+        - asset: fonts/Assistant-wght.ttf
     - family: Roboto
       fonts:
         - asset: fonts/Roboto-Regular.ttf

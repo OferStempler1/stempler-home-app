@@ -28,10 +28,18 @@ abstract class AppThemes {
     brightness: Brightness.dark,
   );
 
+  /// The app font, chosen for Hebrew; Roboto stays the fallback.
+  static const fontFamily = 'Assistant';
+
+  static ThemeData _withFont(ThemeData theme) => theme.copyWith(
+        textTheme: theme.textTheme.apply(fontFamily: fontFamily),
+        primaryTextTheme: theme.primaryTextTheme.apply(fontFamily: fontFamily),
+      );
+
   static ThemeData light([ColorScheme? colorScheme]) {
     colorScheme ??= lightScheme;
 
-    return ThemeData.from(
+    return _withFont(ThemeData.from(
       colorScheme: colorScheme,
       useMaterial3: true,
     ).copyWith(
@@ -79,13 +87,13 @@ abstract class AppThemes {
       progressIndicatorTheme: ProgressIndicatorThemeData(
         year2023: false,
       ),
-    );
+    ));
   }
 
   static ThemeData dark([ColorScheme? colorScheme]) {
     colorScheme ??= darkScheme;
 
-    return ThemeData.from(
+    return _withFont(ThemeData.from(
       colorScheme: colorScheme,
       useMaterial3: true,
     ).copyWith(
@@ -139,6 +147,6 @@ abstract class AppThemes {
       progressIndicatorTheme: ProgressIndicatorThemeData(
         year2023: false,
       ),
-    );
+    ));
   }
 }

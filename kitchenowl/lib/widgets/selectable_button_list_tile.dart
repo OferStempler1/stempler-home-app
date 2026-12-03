@@ -66,11 +66,15 @@ class _SelectableButtonListTileState extends State<SelectableButtonListTile> {
                             ? Theme.of(context).iconTheme.color!.withAlpha(85)
                             : Theme.of(context).iconTheme.color!.withAlpha(170))
                 : null,
+        // Big for young readers; a long name wraps to a second line.
         title: Text(
           widget.title,
-          maxLines: 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+              fontSize: 24,
+              fontWeight: FontWeight.w600,
+              height: 1.15,
               decoration: widget.titleDecoration,
               color: widget.accent != null
                   ? Theme.of(context).colorScheme.onSurface
@@ -93,6 +97,7 @@ class _SelectableButtonListTileState extends State<SelectableButtonListTile> {
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                    fontSize: 17,
                     color: widget.accent != null
                         ? widget.accent
                         : !widget.raised
