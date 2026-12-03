@@ -3,12 +3,14 @@ import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/app.dart';
+import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
 import 'package:kitchenowl/cubits/settings_cubit.dart';
 import 'package:kitchenowl/cubits/shoppinglist_cubit.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/helpers/share.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
+import 'package:kitchenowl/pages/settings_household/household_settings_shoppinglist_page.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/services/location_service.dart';
@@ -150,6 +152,21 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     if (created != null) cubit.setShoppingList(created);
   }
 
+  Future<void> _editShoppingList(
+    ShoppinglistCubit cubit,
+    ShoppingList list,
+  ) async {
+    // Not closed: its own refreshes may still emit after the sheet is done.
+    final householdCubit = HouseholdUpdateCubit(cubit.household);
+    await HouseholdSettingsShoppinglistPage.showActions(
+      context,
+      householdCubit,
+      list,
+      isDefault: list.id == cubit.household.defaultShoppingList?.id,
+    );
+    await cubit.refresh();
+  }
+
   void _share(ShoppingList list) => Share.shareText(
         context,
         [
@@ -213,6 +230,8 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                               shoppingList: shoppinglist,
                               selected: shoppinglist.id ==
                                   state.selectedShoppinglistId,
+                              onLongPress: () =>
+                                  _editShoppingList(cubit, shoppinglist),
                               onSelected: (bool selected) {
                                 if (selected) {
                                   cubit.setShoppingList(

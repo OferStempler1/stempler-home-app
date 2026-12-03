@@ -109,81 +109,12 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                         state.shoppingLists.elementAt(i),
                         i == 0,
                       ),
-                      onTap: () async {
-                        _handleAction(
-                          context,
-                          state.shoppingLists,
-                          i,
-                          await showKitchenOwlBottomSheet(
-                            context: context,
-                            showDragHandle: true,
-                            builder: (context) => SafeArea(
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 8),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.all(8),
-                                      child: Text(
-                                        state.shoppingLists.elementAt(i).name,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleLarge,
-                                      ),
-                                    ),
-                                    const Divider(),
-                                    Wrap(
-                                      alignment: WrapAlignment.start,
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: [
-                                        ActionChip(
-                                          avatar:
-                                              const Icon(Icons.edit_rounded),
-                                          label: Text(
-                                            AppLocalizations.of(context)!
-                                                .rename,
-                                          ),
-                                          onPressed: () => Navigator.of(context)
-                                              .pop(_ShoppinglistAction.rename),
-                                        ),
-                                        ActionChip(
-                                          avatar: const Icon(
-                                              Icons.location_on_rounded),
-                                          label: Text(
-                                            AppLocalizations.of(context)!
-                                                .shoppingListLocations,
-                                          ),
-                                          onPressed: () => Navigator.of(context)
-                                              .pop(_ShoppinglistAction
-                                                  .locations),
-                                        ),
-                                        if (i != 0)
-                                          ActionChip(
-                                            avatar: const Icon(
-                                                Icons.delete_rounded),
-                                            label: Text(
-                                              AppLocalizations.of(context)!
-                                                  .delete,
-                                            ),
-                                            onPressed: () =>
-                                                Navigator.of(context).pop(
-                                                    _ShoppinglistAction.delete),
-                                          ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 16),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
+                      onTap: () => showActions(
+                        context,
+                        BlocProvider.of<HouseholdUpdateCubit>(context),
+                        state.shoppingLists.elementAt(i),
+                        isDefault: i == 0,
+                      ),
                     ),
                   ),
                 );
@@ -210,14 +141,68 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
     return parts.isEmpty ? null : Text(parts.join(' · '));
   }
 
+  /// Rename / locations / delete sheet for [shoppingList], also used by the
+  /// shopping list page.
   //ignore: long-method
-  Future<void> _handleAction(
+  static Future<void> showActions(
     BuildContext context,
-    List<ShoppingList> shoppingLists,
-    int shoppingListIndex,
-    _ShoppinglistAction? action,
-  ) async {
-    if (action == null) return;
+    HouseholdUpdateCubit cubit,
+    ShoppingList shoppingList, {
+    required bool isDefault,
+  }) async {
+    final action = await showKitchenOwlBottomSheet<_ShoppinglistAction>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(
+                  shoppingList.name,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              const Divider(),
+              Wrap(
+                alignment: WrapAlignment.start,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ActionChip(
+                    avatar: const Icon(Icons.edit_rounded),
+                    label: Text(AppLocalizations.of(context)!.rename),
+                    onPressed: () =>
+                        Navigator.of(context).pop(_ShoppinglistAction.rename),
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.location_on_rounded),
+                    label: Text(
+                      AppLocalizations.of(context)!.shoppingListLocations,
+                    ),
+                    onPressed: () => Navigator.of(context)
+                        .pop(_ShoppinglistAction.locations),
+                  ),
+                  if (!isDefault)
+                    ActionChip(
+                      avatar: const Icon(Icons.delete_rounded),
+                      label: Text(AppLocalizations.of(context)!.delete),
+                      onPressed: () =>
+                          Navigator.of(context).pop(_ShoppinglistAction.delete),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (action == null || !context.mounted) return;
     switch (action) {
       case _ShoppinglistAction.rename:
         final res = await showDialog<String>(
@@ -227,39 +212,43 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
               title: AppLocalizations.of(context)!.shoppingListEdit,
               doneText: AppLocalizations.of(context)!.rename,
               hintText: AppLocalizations.of(context)!.name,
-              initialText: shoppingLists.elementAt(shoppingListIndex).name,
+              initialText: shoppingList.name,
               isInputValid: (s) =>
-                  s.trim().isNotEmpty &&
-                  s != shoppingLists.elementAt(shoppingListIndex).name,
+                  s.trim().isNotEmpty && s != shoppingList.name,
             );
           },
         );
 
-        if (res != null) {
-          BlocProvider.of<HouseholdUpdateCubit>(context).updateShoppingList(
-            shoppingLists.elementAt(shoppingListIndex).copyWith(name: res),
-          );
+        if (res != null &&
+            !await cubit.updateShoppingList(shoppingList.copyWith(name: res))) {
+          _showFailed(context);
         }
         break;
       case _ShoppinglistAction.locations:
-        final cubit = BlocProvider.of<HouseholdUpdateCubit>(context);
-        Navigator.of(context).push(MaterialPageRoute(
+        await Navigator.of(context).push(MaterialPageRoute(
           builder: (context) => BlocProvider.value(
             value: cubit,
             child: HouseholdSettingsShoppinglistLocationsPage(
-              shoppingListId: shoppingLists.elementAt(shoppingListIndex).id!,
+              shoppingListId: shoppingList.id!,
             ),
           ),
         ));
         break;
       case _ShoppinglistAction.delete:
-        if (await confirmDeleteShoppingList(
-            context, shoppingLists.elementAt(shoppingListIndex))) {
-          BlocProvider.of<HouseholdUpdateCubit>(context).deleteShoppingList(
-            shoppingLists.elementAt(shoppingListIndex),
-          );
+        if (await confirmDeleteShoppingList(context, shoppingList) &&
+            !await cubit.deleteShoppingList(shoppingList)) {
+          _showFailed(context);
         }
         break;
     }
+  }
+
+  // Saves fail silently otherwise (e.g. a dropped connection).
+  static void _showFailed(BuildContext context) {
+    if (!context.mounted) return;
+    showSnackbar(
+      context: context,
+      content: Text(AppLocalizations.of(context)!.error),
+    );
   }
 }
