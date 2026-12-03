@@ -12,19 +12,19 @@ grep -q 'applicationId = "com.stempler.home"' android/app/build.gradle.kts \
 [ -f "$HOME/.stempler-home-keys/key.properties" ] || [ -f android/key.properties ] \
   || { echo "Release key missing (~/.stempler-home-keys/key.properties)." >&2; exit 1; }
 
-# API key lives in the macOS Keychain (see docs/android-updates.he.md).
+# Auth: `shorebird login` once, or an API key in the macOS Keychain as shorebird-token.
 if [ -z "${SHOREBIRD_TOKEN:-}" ]; then
   SHOREBIRD_TOKEN=$(security find-generic-password -s shorebird-token -w 2>/dev/null || true)
   export SHOREBIRD_TOKEN
 fi
 
+version=$(sed -n 's/^version: *//p' pubspec.yaml)
 case "${1:-}" in
   patch)
     # Patches the release whose version matches pubspec.yaml.
-    shorebird patch android ;;
+    shorebird patch android --release-version="$version" ;;
   release)
     shorebird release android --artifact apk
-    version=$(sed -n 's/^version: *//p' pubspec.yaml)
     out="$HOME/Downloads/StemplerHome-$version.apk"
     cp build/app/outputs/flutter-apk/app-release.apk "$out"
     echo "APK to send: $out" ;;

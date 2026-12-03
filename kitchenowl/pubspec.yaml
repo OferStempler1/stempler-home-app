@@ -102,6 +102,7 @@ flutter:
     - assets/icon/
     - assets/images/
     - assets/illustrations/
+    - shorebird.yaml
 
   fonts:
     # Assistant (SIL Open Font License 1.1), a variable font: weights 200-800.
