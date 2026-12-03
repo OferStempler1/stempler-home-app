@@ -107,7 +107,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
               bloc: cubit,
               builder: (context, state) {
                 Widget header = Padding(
-                  padding: const EdgeInsets.only(right: 16),
+                  padding: const EdgeInsetsDirectional.only(end: 16),
                   child: TrailingIconTextButton(
                     onPressed: cubit.toggleView,
                     text: state.listView
@@ -182,17 +182,17 @@ class _RecipeListPageState extends State<RecipeListPage> {
                     children: [
                       header,
                       const Padding(
-                        padding: EdgeInsets.only(left: 28, right: 12),
+                        padding: EdgeInsetsDirectional.only(start: 28, end: 12),
                         child: ShimmerCard(
                             trailing: Icon(Icons.arrow_right_rounded)),
                       ),
                       const Padding(
-                        padding: EdgeInsets.only(left: 28, right: 12),
+                        padding: EdgeInsetsDirectional.only(start: 28, end: 12),
                         child: ShimmerCard(
                             trailing: Icon(Icons.arrow_right_rounded)),
                       ),
                       const Padding(
-                        padding: EdgeInsets.only(left: 28, right: 12),
+                        padding: EdgeInsetsDirectional.only(start: 28, end: 12),
                         child: ShimmerCard(
                             trailing: Icon(Icons.arrow_right_rounded)),
                       ),

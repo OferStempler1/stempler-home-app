@@ -329,23 +329,27 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
               bloc: cubit,
               builder: (context, state) {
                 final header = LeftRightWrap(
-                  left: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      BackButton(
-                        onPressed: () => setState(() => _showOverview = true),
-                      ),
-                      Flexible(
-                        child: Text(
-                          state.selectedShoppinglist?.name ?? "",
-                          style: Theme.of(context).textTheme.titleLarge,
-                          overflow: TextOverflow.ellipsis,
+                  left: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        BackButton(
+                          onPressed: () => setState(() => _showOverview = true),
                         ),
-                      ),
-                    ],
+                        Flexible(
+                          child: Text(
+                            state.selectedShoppinglist?.name ?? "",
+                            style: Theme.of(context).textTheme.titleLarge,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   right: Padding(
-                    padding: const EdgeInsets.only(right: 16, bottom: 6),
+                    padding:
+                        const EdgeInsetsDirectional.only(end: 16, bottom: 6),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
