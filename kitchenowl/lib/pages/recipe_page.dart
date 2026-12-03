@@ -21,6 +21,7 @@ import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/pages/recipe_add_update_page.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
+import 'package:kitchenowl/services/storage/storage.dart';
 import 'package:kitchenowl/widgets/recipe_markdown_body.dart';
 import 'package:kitchenowl/widgets/recipe_source_chip.dart';
 import 'package:kitchenowl/widgets/report_dialog.dart';
@@ -53,9 +54,20 @@ class RecipePage extends StatefulWidget {
 class _RecipePageState extends State<RecipePage> {
   late RecipeCubit cubit;
 
+  /// Recipe text size, on top of the phone's own; a bit bigger by default.
+  static const _textScales = [1.0, 1.15, 1.3, 1.5];
+  double _textScale = 1.15;
+
   @override
   void initState() {
     super.initState();
+    PreferenceStorage.getInstance()
+        .readDouble(key: 'recipeTextScale')
+        .then((v) {
+      if (mounted && v != null && _textScales.contains(v)) {
+        setState(() => _textScale = v);
+      }
+    }).catchError((_) {});
     cubit = RecipeCubit(
       widget.household,
       widget.recipe,
@@ -559,6 +571,50 @@ class _RecipePageState extends State<RecipePage> {
                               icon: Icon(Icons.adaptive.share_rounded),
                             ),
                           ),
+                        MenuAnchor(
+                          menuChildren: [
+                            for (final (i, scale) in _textScales.indexed)
+                              MenuItemButton(
+                                leadingIcon: Icon(_textScale == scale
+                                    ? Icons.check_rounded
+                                    : null),
+                                onPressed: () {
+                                  setState(() => _textScale = scale);
+                                  PreferenceStorage.getInstance()
+                                      .writeDouble(
+                                          key: 'recipeTextScale', value: scale)
+                                      .catchError((_) {});
+                                },
+                                child: Text(
+                                  [
+                                    AppLocalizations.of(context)!
+                                        .textSizeNormal,
+                                    AppLocalizations.of(context)!.textSizeLarge,
+                                    AppLocalizations.of(context)!
+                                        .textSizeLarger,
+                                    AppLocalizations.of(context)!.textSizeHuge,
+                                  ][i],
+                                  style: TextStyle(fontSize: 16 * scale),
+                                ),
+                              ),
+                          ],
+                          builder: (context, controller, child) => IconButton(
+                            tooltip: AppLocalizations.of(context)!.textSize,
+                            style: !(state.recipe.image == null ||
+                                    state.recipe.image!.isEmpty ||
+                                    isCollapsed)
+                                ? IconButton.styleFrom(
+                                    backgroundColor: Theme.of(context)
+                                        .colorScheme
+                                        .secondaryContainer,
+                                  )
+                                : null,
+                            onPressed: () => controller.isOpen
+                                ? controller.close()
+                                : controller.open(),
+                            icon: const Icon(Icons.format_size_rounded),
+                          ),
+                        ),
                         // Cooking mode: the screen stays on while you cook.
                         Padding(
                           padding: const EdgeInsetsDirectional.only(end: 8),
@@ -753,28 +809,38 @@ class _RecipePageState extends State<RecipePage> {
                           ),
                       ],
                     ),
-                    SliverCrossAxisConstrained(
-                      maxCrossAxisExtent: 1600,
-                      child: getValueForScreenType<Widget>(
-                        context: context,
-                        mobile: SliverMainAxisGroup(
-                          slivers: left + [right],
+                    // The recipe itself in the chosen text size.
+                    MediaQuery(
+                      data: MediaQuery.of(context).copyWith(
+                        textScaler: TextScaler.linear(
+                          MediaQuery.textScalerOf(context).scale(10) /
+                              10 *
+                              _textScale,
                         ),
-                        tablet: SliverCrossAxisGroup(
-                          slivers: [
-                            SliverMainAxisGroup(
-                              slivers: left +
-                                  [
-                                    SliverToBoxAdapter(
-                                      child: SizedBox(
-                                        height: MediaQuery.paddingOf(context)
-                                            .bottom,
+                      ),
+                      child: SliverCrossAxisConstrained(
+                        maxCrossAxisExtent: 1600,
+                        child: getValueForScreenType<Widget>(
+                          context: context,
+                          mobile: SliverMainAxisGroup(
+                            slivers: left + [right],
+                          ),
+                          tablet: SliverCrossAxisGroup(
+                            slivers: [
+                              SliverMainAxisGroup(
+                                slivers: left +
+                                    [
+                                      SliverToBoxAdapter(
+                                        child: SizedBox(
+                                          height: MediaQuery.paddingOf(context)
+                                              .bottom,
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                            ),
-                            right,
-                          ],
+                                    ],
+                              ),
+                              right,
+                            ],
+                          ),
                         ),
                       ),
                     ),
