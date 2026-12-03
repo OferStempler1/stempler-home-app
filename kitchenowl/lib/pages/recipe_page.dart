@@ -273,8 +273,8 @@ class _RecipePageState extends State<RecipePage> {
                 color: Theme.of(context).colorScheme.surface,
                 child: Column(
                   children: [
-                    if (state.isOwningHousehold &&
-                        state.household!.defaultShoppingList != null &&
+                    // Any recipe we see, ours or not, can fill our lists.
+                    if (state.household != null &&
                         state.recipe.items.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.all(16),
@@ -291,9 +291,9 @@ class _RecipePageState extends State<RecipePage> {
                         !state.isOwningHousehold &&
                         state.inHouseholdRecipe == null)
                       Container(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                         width: double.infinity,
-                        child: LoadingElevatedButton(
+                        child: LoadingTextButton(
                           onPressed: () async {
                             if (state.household!.language == null ||
                                 state.household!.language !=
@@ -323,8 +323,7 @@ class _RecipePageState extends State<RecipePage> {
                             }
                           },
                           child: Text(
-                            AppLocalizations.of(context)!
-                                .recipeAddToHousehold(state.household!.name),
+                            AppLocalizations.of(context)!.recipeSaveToMine,
                           ),
                         ),
                       ),

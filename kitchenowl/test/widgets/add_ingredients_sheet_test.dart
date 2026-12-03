@@ -68,6 +68,9 @@ void main() {
     await t.pump();
     expect(find.text('הוסף 1 מצרכים לרשימה'), findsOneWidget);
 
+    await t.tap(find.text('רשימה חדשה'));
+    await t.pump();
+    expect(find.widgetWithText(TextField, 'מרק'), findsOneWidget); // dish name
     await t.enterText(find.text('1½ ליטר'), '2 ליטר');
     await t.tap(find.text('שוק'));
     await t.pump();

@@ -52,6 +52,7 @@ class _AddIngredientsSheetState extends State<AddIngredientsSheet> {
         ) ??
         state.shoppingLists.firstOrNull;
     _newList = _list == null && !widget.offline;
+    _newName.text = state.recipe.name; // a new list is named after the dish
   }
 
   @override
