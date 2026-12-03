@@ -576,8 +576,8 @@ class ApiService {
 
   Future<(String?, String?, String?)> getLoginOIDCUrl(
       [String? provider]) async {
-    bool customScheme =
-        !kIsWeb && baseUrl != "${Config.defaultServer}$_API_PATH";
+    // Only app.kitchenowl.org may redirect back over https; ours uses the scheme.
+    const customScheme = !kIsWeb;
     final res = await get(Uri(path: '/auth/oidc', queryParameters: {
       if (provider != null) "provider": provider,
       if (customScheme) "kitchenowl_scheme": customScheme.toString(),
