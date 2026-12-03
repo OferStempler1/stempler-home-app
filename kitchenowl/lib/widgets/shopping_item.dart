@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kitchenowl/cubits/shoppinglist_cubit.dart';
 import 'package:kitchenowl/helpers/build_context_extension.dart';
@@ -61,8 +62,24 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     // Colours follow the household's category order; outside the list page
     // there is no cubit and they fall back to the category id.
-    final categories =
-        context.readOrNull<ShoppinglistCubit>()?.state.categories ?? const [];
+    final listCubit = context.readOrNull<ShoppinglistCubit>();
+    final categories = listCubit?.state.categories ?? const [];
+    final authorId = item is ShoppinglistItem
+        ? (item as ShoppinglistItem).createdById
+        : null;
+    final author = authorId == null
+        ? null
+        : listCubit?.household.member
+            ?.firstWhereOrNull((m) => m.id == authorId);
+    final trailing = author == null
+        ? extraOption
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              UserCircleAvatar(user: author, radius: 11),
+              if (extraOption != null) extraOption!,
+            ],
+          );
 
     return gridStyle
         ? SelectableButtonCard(
@@ -106,7 +123,7 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
             onPressed: onPressed != null ? () => onPressed!(item) : null,
             onLongPressed:
                 onLongPressed != null ? () => onLongPressed!(item) : null,
-            extraOption: extraOption,
+            extraOption: trailing,
           );
   }
 }
