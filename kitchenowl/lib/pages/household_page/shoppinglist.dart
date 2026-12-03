@@ -32,6 +32,8 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
   final TextEditingController searchController = TextEditingController();
   // "Add mode" is simply the search field having focus.
   final FocusNode _searchFocus = FocusNode();
+  // Name of the item added last in this round of adding, shown as a cue.
+  String? _added;
   bool _checkingLocation = false;
   // The shopping list whose location the user is currently at and that was
   // already offered/switched to. Reset once the user leaves the location.
@@ -45,7 +47,9 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _searchFocus.addListener(() => setState(() {}));
+    _searchFocus.addListener(() => setState(() {
+          if (!_searchFocus.hasFocus) _added = null;
+        }));
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
     searchController.text = cubit.query;
     _queuedAdds = cubit.queuedAdds.listen((name) {
@@ -315,7 +319,20 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     );
   }
 
+  void _add(ShoppinglistCubit cubit, Item item) {
+    cubit.add(item);
+    setState(() => _added = item.name);
+  }
+
+  void _finishAdding(ShoppinglistCubit cubit) {
+    _searchFocus.unfocus();
+    searchController.clear();
+    cubit.search('');
+  }
+
   Widget _buildList(ShoppinglistCubit cubit) {
+    final loc = AppLocalizations.of(context)!;
+
     return SafeArea(
       bottom: false,
       child: Column(
@@ -335,8 +352,9 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                 child: SearchTextField(
                   controller: searchController,
                   focusNode: _searchFocus,
-                  labelText:
-                      Nullable(AppLocalizations.of(context)!.searchHintItem),
+                  labelText: Nullable(_searchFocus.hasFocus
+                      ? loc.itemAddToList
+                      : loc.searchHintItem),
                   onChanged: cubit.searchLocally,
                   onSearch: (s) => cubit.search(s),
                   onSubmitted: () {
@@ -348,7 +366,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                         (e) => e.id != null,
                         orElse: () => state.result.first,
                       );
-                      if (first is! ShoppinglistItem) cubit.add(first);
+                      if (first is! ShoppinglistItem) _add(cubit, first);
                     } else {
                       cubit.search(searchController.text);
                     }
@@ -357,6 +375,26 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
               ),
             ),
           ),
+          if (_searchFocus.hasFocus && _added != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 4, 20, 4),
+              child: Row(
+                children: [
+                  Icon(Icons.check_circle_rounded,
+                      size: 20, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      loc.itemAdded(_added!),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           Expanded(
             child: BlocBuilder<ShoppinglistCubit, ShoppinglistCubitState>(
               bloc: cubit,
@@ -477,7 +515,8 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                                   isLoading:
                                       state is LoadingShoppinglistCubitState,
                                   // Rows already on the list handle their own taps.
-                                  onPressed: Nullable(cubit.add),
+                                  onPressed:
+                                      Nullable((item) => _add(cubit, item)),
                                 ),
                                 const SliverSafeArea(
                                   top: false,
@@ -545,18 +584,24 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
               },
             ),
           ),
-          if (!_searchFocus.hasFocus)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: _searchFocus.requestFocus,
-                  icon: const Icon(Icons.add),
-                  label: Text(AppLocalizations.of(context)!.itemAddToList),
-                ),
-              ),
+          // Opens adding; while adding it is the way back to the list.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: SizedBox(
+              width: double.infinity,
+              child: _searchFocus.hasFocus
+                  ? FilledButton.tonalIcon(
+                      onPressed: () => _finishAdding(cubit),
+                      icon: const Icon(Icons.check_rounded),
+                      label: Text(loc.done),
+                    )
+                  : FilledButton.icon(
+                      onPressed: _searchFocus.requestFocus,
+                      icon: const Icon(Icons.add),
+                      label: Text(loc.itemAddToList),
+                    ),
             ),
+          ),
         ],
       ),
     );

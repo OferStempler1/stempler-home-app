@@ -762,8 +762,8 @@
       }
     }
   },
-  "itemDeleted": "{name} deleted",
-  "@itemDeleted": {
+  "itemAdded": "{name} added to the list",
+  "@itemAdded": {
     "placeholders": {
       "name": {
         "type": "String"

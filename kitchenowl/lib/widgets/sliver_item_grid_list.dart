@@ -165,16 +165,6 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
           return;
         }
         cubit.delete(item);
-        showSnackbar(
-          context: context,
-          width: null,
-          duration: const Duration(seconds: 4),
-          content: Text(AppLocalizations.of(context)!.itemDeleted(item.name)),
-          action: SnackBarAction(
-            label: AppLocalizations.of(context)!.undo,
-            onPressed: () => cubit.add(item),
-          ),
-        );
       },
       child: tile,
     );
