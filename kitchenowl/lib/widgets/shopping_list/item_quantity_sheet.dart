@@ -118,132 +118,135 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-          16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  widget.item.name,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              TextButton(onPressed: _save, child: Text(loc.save)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: quantity,
-                  autofocus: true,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(labelText: loc.itemQuantity),
-                  onSubmitted: (_) => _save(),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ValueListenableBuilder(
-                  valueListenable: unit,
-                  builder: (context, value, _) => TextField(
-                    controller: unit,
-                    textDirection: textDirectionOf(value.text),
-                    decoration: InputDecoration(labelText: loc.itemUnit),
+    // Scrolls: with the keyboard up the categories and flags do not fit.
+    return SingleChildScrollView(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+            16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.item.name,
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-              ),
-              IconButton.outlined(
-                onPressed: () => _step(-1),
-                icon: const Icon(Icons.remove),
-              ),
-              IconButton.filled(
-                onPressed: () => _step(1),
-                icon: const Icon(Icons.add),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final u in ItemQuantitySheet.units)
-                ActionChip(label: Text(u), onPressed: () => unit.text = u),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            loc.category,
-            style: Theme.of(context).textTheme.labelLarge!.copyWith(
-                  // Stands out while the item has no category yet.
-                  color: category == null
-                      ? Theme.of(context).colorScheme.primary
-                      : null,
-                ),
-          ),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              ChoiceChip(
-                label: Text(loc.uncategorized),
-                selected: category == null,
-                onSelected: (_) => setState(() => category = null),
-              ),
-              for (final c in _categories) _categoryChip(context, c),
-              if (widget.onCreateCategory != null)
-                ActionChip(
-                  avatar: const Icon(Icons.add_rounded),
-                  label: Text(loc.addCategory),
-                  onPressed: _createCategory,
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              FilterChip(
-                avatar: const Text('❗'),
-                label: Text(loc.itemImportant),
-                selected: important,
-                onSelected: (v) => setState(() => important = v),
-              ),
-              FilterChip(
-                avatar: const Text('🚫'),
-                label: Text(loc.itemUnavailable),
-                selected: unavailable,
-                onSelected: (v) => setState(() => unavailable = v),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ValueListenableBuilder(
-            valueListenable: note,
-            builder: (context, value, _) => TextField(
-              controller: note,
-              textDirection: textDirectionOf(value.text),
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: loc.itemNote),
+                TextButton(onPressed: _save, child: Text(loc.save)),
+              ],
             ),
-          ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: widget.onOpenFullEditor,
-              icon: const Icon(Icons.edit_outlined),
-              label: Text(loc.edit),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: quantity,
+                    autofocus: true,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(labelText: loc.itemQuantity),
+                    onSubmitted: (_) => _save(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ValueListenableBuilder(
+                    valueListenable: unit,
+                    builder: (context, value, _) => TextField(
+                      controller: unit,
+                      textDirection: textDirectionOf(value.text),
+                      decoration: InputDecoration(labelText: loc.itemUnit),
+                    ),
+                  ),
+                ),
+                IconButton.outlined(
+                  onPressed: () => _step(-1),
+                  icon: const Icon(Icons.remove),
+                ),
+                IconButton.filled(
+                  onPressed: () => _step(1),
+                  icon: const Icon(Icons.add),
+                ),
+              ],
             ),
-          ),
-        ],
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final u in ItemQuantitySheet.units)
+                  ActionChip(label: Text(u), onPressed: () => unit.text = u),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              loc.category,
+              style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                    // Stands out while the item has no category yet.
+                    color: category == null
+                        ? Theme.of(context).colorScheme.primary
+                        : null,
+                  ),
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                ChoiceChip(
+                  label: Text(loc.uncategorized),
+                  selected: category == null,
+                  onSelected: (_) => setState(() => category = null),
+                ),
+                for (final c in _categories) _categoryChip(context, c),
+                if (widget.onCreateCategory != null)
+                  ActionChip(
+                    avatar: const Icon(Icons.add_rounded),
+                    label: Text(loc.addCategory),
+                    onPressed: _createCategory,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                FilterChip(
+                  avatar: const Text('❗'),
+                  label: Text(loc.itemImportant),
+                  selected: important,
+                  onSelected: (v) => setState(() => important = v),
+                ),
+                FilterChip(
+                  avatar: const Text('🚫'),
+                  label: Text(loc.itemUnavailable),
+                  selected: unavailable,
+                  onSelected: (v) => setState(() => unavailable = v),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ValueListenableBuilder(
+              valueListenable: note,
+              builder: (context, value, _) => TextField(
+                controller: note,
+                textDirection: textDirectionOf(value.text),
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(labelText: loc.itemNote),
+              ),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: widget.onOpenFullEditor,
+                icon: const Icon(Icons.edit_outlined),
+                label: Text(loc.edit),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
