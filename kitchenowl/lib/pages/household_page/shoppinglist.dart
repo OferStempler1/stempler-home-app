@@ -2,6 +2,7 @@ import 'package:animations/animations.dart';
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
 import 'package:kitchenowl/cubits/settings_cubit.dart';
@@ -14,8 +15,6 @@ import 'package:kitchenowl/pages/settings_household/household_settings_shoppingl
 import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/services/location_service.dart';
-import 'package:kitchenowl/widgets/choice_scroll.dart';
-import 'package:kitchenowl/widgets/shopping_list/shopping_list_choice_chip.dart';
 import 'package:kitchenowl/widgets/shopping_list/sliver_shopinglist_item_view.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -33,6 +32,9 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
   // The shopping list whose location the user is currently at and that was
   // already offered/switched to. Reset once the user leaves the location.
   int? _handledLocationShoppingListId;
+  // The tab opens on the overview of all lists, unless the user asked to
+  // come back to the last list.
+  late bool _showOverview;
 
   @override
   void initState() {
@@ -40,6 +42,8 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     WidgetsBinding.instance.addObserver(this);
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
     searchController.text = cubit.query;
+    _showOverview =
+        !BlocProvider.of<SettingsCubit>(context).state.restoreLastShoppingList;
     if (BlocProvider.of<SettingsCubit>(context).state.shoppingListKeepAwake) {
       WakelockPlus.enable();
     }
@@ -93,7 +97,10 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
       final (shoppingList, location) = match;
       if (shoppingList.id == _handledLocationShoppingListId) return;
       _handledLocationShoppingListId = shoppingList.id;
-      if (shoppingList.id == cubit.state.selectedShoppinglistId) return;
+      if (shoppingList.id == cubit.state.selectedShoppinglistId) {
+        _openList();
+        return;
+      }
 
       if (settings.confirmSwitch) {
         final confirmed = await askForConfirmation(
@@ -149,7 +156,14 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
         .where((l) => l.name == name)
         .sortedBy<num>((l) => l.id ?? 0)
         .lastOrNull;
-    if (created != null) cubit.setShoppingList(created);
+    if (created != null) {
+      cubit.setShoppingList(created);
+      _openList();
+    }
+  }
+
+  void _openList() {
+    if (mounted) setState(() => _showOverview = false);
   }
 
   Future<void> _editShoppingList(
@@ -180,6 +194,101 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
   Widget build(BuildContext context) {
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
 
+    return PopScope(
+      canPop: _showOverview,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _showOverview = true);
+      },
+      child: BlocListener<ShoppinglistCubit, ShoppinglistCubitState>(
+        bloc: cubit,
+        // A switch by location or by notification opens the list it picked;
+        // the first load and deleting the selected list do not.
+        listenWhen: (previous, current) =>
+            previous.selectedShoppinglistId != null &&
+            previous.selectedShoppinglistId != current.selectedShoppinglistId &&
+            current.shoppinglists.containsKey(previous.selectedShoppinglistId),
+        listener: (context, state) => _openList(),
+        child: _showOverview ? _buildOverview(cubit) : _buildList(cubit),
+      ),
+    );
+  }
+
+  Widget _buildOverview(ShoppinglistCubit cubit) {
+    final loc = AppLocalizations.of(context)!;
+    final members = cubit.household.member ?? const [];
+    final dateFormat =
+        DateFormat.MMMd(Localizations.localeOf(context).toString()).add_Hm();
+
+    return SafeArea(
+      bottom: false,
+      child: BlocBuilder<ShoppinglistCubit, ShoppinglistCubitState>(
+        bloc: cubit,
+        builder: (context, state) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: cubit.refresh,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(
+                      loc.lists,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    for (final list in state.shoppinglists.values)
+                      Builder(builder: (context) {
+                        final last = list.items
+                            .where((i) => i.createdAt != null)
+                            .sortedBy<DateTime>((i) => i.createdAt!)
+                            .lastOrNull;
+                        final author = members
+                            .firstWhereOrNull((m) => m.id == last?.createdById)
+                            ?.name;
+
+                        return Card(
+                          child: ListTile(
+                            title: Text(list.name),
+                            subtitle: Text([
+                              "${list.items.length} ${loc.items}",
+                              if (last != null)
+                                [
+                                  if (author != null) loc.addedBy(author),
+                                  dateFormat.format(last.createdAt!.toLocal()),
+                                ].join(" · "),
+                            ].join("\n")),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.more_vert),
+                              onPressed: () => _editShoppingList(cubit, list),
+                            ),
+                            onTap: () {
+                              cubit.setShoppingList(list);
+                              _openList();
+                            },
+                            onLongPress: () => _editShoppingList(cubit, list),
+                          ),
+                        );
+                      }),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: FilledButton.icon(
+                onPressed: () => _addShoppingList(cubit),
+                icon: const Icon(Icons.add),
+                label: Text(loc.shoppingListNew),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildList(ShoppinglistCubit cubit) {
     return SafeArea(
       bottom: false,
       child: Column(
@@ -220,34 +329,17 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
               bloc: cubit,
               builder: (context, state) {
                 final header = LeftRightWrap(
-                  left: ChoiceScroll(
+                  left: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      ...state.shoppinglists.values
-                          .sorted((a, b) =>
-                              b.items.length.compareTo(a.items.length))
-                          .map(
-                            (shoppinglist) => ShoppingListChoiceChip(
-                              shoppingList: shoppinglist,
-                              selected: shoppinglist.id ==
-                                  state.selectedShoppinglistId,
-                              onLongPress: () =>
-                                  _editShoppingList(cubit, shoppinglist),
-                              onSelected: (bool selected) {
-                                if (selected) {
-                                  cubit.setShoppingList(
-                                    shoppinglist,
-                                  );
-                                }
-                              },
-                            ),
-                          ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: ActionChip(
-                          avatar: const Icon(Icons.add),
-                          label: Text(
-                              AppLocalizations.of(context)!.shoppingListNew),
-                          onPressed: () => _addShoppingList(cubit),
+                      BackButton(
+                        onPressed: () => setState(() => _showOverview = true),
+                      ),
+                      Flexible(
+                        child: Text(
+                          state.selectedShoppinglist?.name ?? "",
+                          style: Theme.of(context).textTheme.titleLarge,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
