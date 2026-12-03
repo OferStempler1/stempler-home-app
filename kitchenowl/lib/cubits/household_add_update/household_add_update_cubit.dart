@@ -11,6 +11,8 @@ abstract class HouseholdAddUpdateCubit<State extends HouseholdAddUpdateState>
 
   void setImage(NamedByteArray image);
 
+  void setIcon(String icon);
+
   void setView(ViewsEnum view, bool value);
 
   void reorderView(int oldIndex, int newIndex);
@@ -24,6 +26,7 @@ abstract class HouseholdAddUpdateCubit<State extends HouseholdAddUpdateState>
 
 abstract class HouseholdAddUpdateState extends Equatable {
   final String name;
+  final String? icon;
   final String? language;
   final String? currency;
   final bool featurePlanner;
@@ -34,6 +37,7 @@ abstract class HouseholdAddUpdateState extends Equatable {
 
   const HouseholdAddUpdateState({
     this.name = "",
+    this.icon,
     this.language,
     this.currency,
     this.featurePlanner = true,
@@ -45,6 +49,7 @@ abstract class HouseholdAddUpdateState extends Equatable {
   @override
   List<Object?> get props => [
         name,
+        icon,
         language,
         currency,
         featurePlanner,

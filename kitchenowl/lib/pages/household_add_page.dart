@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kitchenowl/widgets/symbol_picker.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_add_cubit.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
@@ -63,6 +64,18 @@ class _HouseholdAddPageState extends State<HouseholdAddPage> {
                     builder: (context, state) => ImageSelector(
                       image: state.image,
                       setImage: cubit.setImage,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: BlocBuilder<HouseholdAddCubit, HouseholdAddState>(
+                      bloc: cubit,
+                      buildWhen: (previous, current) =>
+                          previous.icon != current.icon,
+                      builder: (context, state) => SymbolListTile(
+                        icon: state.icon,
+                        onChanged: cubit.setIcon,
+                      ),
                     ),
                   ),
                   Padding(

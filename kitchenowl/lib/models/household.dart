@@ -10,6 +10,7 @@ class Household extends Model {
   final String name;
   final String? image;
   final String? imageHash;
+  final String? icon;
   final String? language;
   final String? currency;
   final bool? featurePlanner;
@@ -26,6 +27,7 @@ class Household extends Model {
     this.name = '',
     this.image,
     this.imageHash,
+    this.icon,
     this.language,
     this.currency,
     this.featurePlanner,
@@ -56,6 +58,7 @@ class Household extends Model {
       name: map['name'],
       image: map['photo'],
       imageHash: map['photo_hash'],
+      icon: map['icon'],
       language: map['language'],
       currency: map['currency'],
       featurePlanner: map['planner_feature'] ?? false,
@@ -74,6 +77,7 @@ class Household extends Model {
   Household copyWith({
     String? name,
     String? image,
+    String? icon,
     String? language,
     String? currency,
     String? description,
@@ -88,6 +92,7 @@ class Household extends Model {
         name: name ?? this.name,
         image: image ?? this.image,
         imageHash: imageHash,
+        icon: icon ?? this.icon,
         language: language ?? this.language,
         currency: currency ?? this.currency,
         featurePlanner: featurePlanner ?? this.featurePlanner,
@@ -104,6 +109,7 @@ class Household extends Model {
         name,
         image,
         imageHash,
+        icon,
         language,
         currency,
         featurePlanner,
@@ -124,6 +130,9 @@ class Household extends Model {
     };
     if (image != null) {
       data['photo'] = image;
+    }
+    if (icon != null) {
+      data['icon'] = icon;
     }
     if (language != null) {
       data['language'] = language;

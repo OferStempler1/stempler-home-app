@@ -33,6 +33,11 @@ class HouseholdAddCubit extends HouseholdAddUpdateCubit<HouseholdAddState> {
   }
 
   @override
+  void setIcon(String icon) {
+    emit(state.copyWith(icon: icon));
+  }
+
+  @override
   void setView(ViewsEnum view, bool value) {
     if (view == ViewsEnum.planner) {
       emit(state.copyWith(featurePlanner: value));
@@ -83,6 +88,7 @@ class HouseholdAddCubit extends HouseholdAddUpdateCubit<HouseholdAddState> {
       id: 0,
       name: _state.name,
       image: image,
+      icon: _state.icon,
       language: _state.language,
       currency: _state.currency,
       featurePlanner: _state.featurePlanner,
@@ -116,6 +122,7 @@ class HouseholdAddState extends HouseholdAddUpdateState {
 
   const HouseholdAddState({
     super.name = "",
+    super.icon,
     this.image,
     super.language,
     super.currency,
@@ -128,6 +135,7 @@ class HouseholdAddState extends HouseholdAddUpdateState {
 
   HouseholdAddState copyWith({
     String? name,
+    String? icon,
     NamedByteArray? image,
     Nullable<String>? language,
     Nullable<String>? currency,
@@ -139,6 +147,7 @@ class HouseholdAddState extends HouseholdAddUpdateState {
   }) =>
       HouseholdAddState(
         name: name ?? this.name,
+        icon: icon ?? this.icon,
         image: image ?? this.image,
         language: (language ?? Nullable(this.language)).value,
         currency: (currency ?? Nullable(this.currency)).value,

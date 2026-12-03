@@ -5,6 +5,7 @@ import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:kitchenowl/widgets/symbol_picker.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
 import 'package:kitchenowl/cubits/settings_cubit.dart';
@@ -167,9 +168,10 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
       ),
     ))
         ?.trim();
-    if (name == null ||
-        !await ApiService.getInstance()
-            .addShoppingList(cubit.household, ShoppingList(name: name))) {
+    if (name == null || !mounted) return;
+    final icon = await showSymbolPicker(context);
+    if (!await ApiService.getInstance().addShoppingList(
+        cubit.household, ShoppingList(name: name, icon: icon))) {
       return;
     }
     await cubit.refresh();
@@ -280,6 +282,9 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
 
                         return Card(
                           child: ListTile(
+                            leading: list.icon == null
+                                ? null
+                                : SymbolImage(list.icon!),
                             title: Text(list.name),
                             subtitle: Text([
                               "${list.items.length} ${loc.items}",

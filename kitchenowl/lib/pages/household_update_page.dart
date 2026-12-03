@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kitchenowl/widgets/symbol_picker.dart';
 import 'package:kitchenowl/helpers/text_direction.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
 import 'package:kitchenowl/helpers/debouncer.dart';
@@ -85,6 +86,15 @@ class _HouseholdUpdatePageState extends State<HouseholdUpdatePage> {
                             padding: null,
                             originalImage: state.image,
                             setImage: cubit.setImage,
+                          ),
+                        ),
+                        BlocBuilder<HouseholdUpdateCubit, HouseholdUpdateState>(
+                          bloc: cubit,
+                          buildWhen: (previous, current) =>
+                              previous.icon != current.icon,
+                          builder: (context, state) => SymbolListTile(
+                            icon: state.icon,
+                            onChanged: cubit.setIcon,
                           ),
                         ),
                         Padding(

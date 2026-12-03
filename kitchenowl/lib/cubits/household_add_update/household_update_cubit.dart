@@ -19,6 +19,7 @@ class HouseholdUpdateCubit
       : super(LoadingHouseholdUpdateState(
           name: household.name,
           image: household.image,
+          icon: household.icon,
           featureExpenses: household.featureExpenses ?? true,
           featurePlanner: household.featurePlanner ?? true,
           viewOrdering: household.viewOrdering ?? ViewsEnum.values,
@@ -76,6 +77,7 @@ class HouseholdUpdateCubit
       language: household.language,
       currency: household.currency,
       image: household.image,
+      icon: household.icon,
       shoppingLists: await shoppingLists ?? const [],
       tags: await tags ?? {},
       categories: await categories ?? const [],
@@ -113,6 +115,12 @@ class HouseholdUpdateCubit
   }
 
   @override
+  void setIcon(String icon) {
+    emit(state.copyWith(icon: icon));
+    saveHousehold();
+  }
+
+  @override
   void setView(ViewsEnum view, bool value) {
     if (view == ViewsEnum.planner) {
       emit(state.copyWith(featurePlanner: value));
@@ -142,6 +150,7 @@ class HouseholdUpdateCubit
     return ApiService.getInstance().updateHousehold(household.copyWith(
       name: state.name,
       image: state.image,
+      icon: state.icon,
       language: state.language,
       currency: state.currency,
       featureExpenses: state.featureExpenses,
@@ -189,9 +198,9 @@ class HouseholdUpdateCubit
     return res;
   }
 
-  Future<bool> addShoppingList(String name) async {
+  Future<bool> addShoppingList(String name, {String? icon}) async {
     final res = await ApiService.getInstance()
-        .addShoppingList(household, ShoppingList(name: name));
+        .addShoppingList(household, ShoppingList(name: name, icon: icon));
     refresh();
 
     return res;
@@ -347,6 +356,7 @@ class HouseholdUpdateState extends HouseholdAddUpdateState {
     this.link = "",
     this.description = "",
     this.image,
+    super.icon,
     super.language,
     super.currency,
     super.featurePlanner = true,
@@ -362,6 +372,7 @@ class HouseholdUpdateState extends HouseholdAddUpdateState {
   HouseholdUpdateState copyWith({
     String? name,
     String? image,
+    String? icon,
     String? language,
     String? currency,
     bool? featurePlanner,
@@ -379,6 +390,7 @@ class HouseholdUpdateState extends HouseholdAddUpdateState {
       HouseholdUpdateState(
         name: name ?? this.name,
         image: image ?? this.image,
+        icon: icon ?? this.icon,
         language: language ?? this.language,
         currency: currency ?? this.currency,
         featurePlanner: featurePlanner ?? this.featurePlanner,
@@ -411,6 +423,7 @@ class LoadingHouseholdUpdateState extends HouseholdUpdateState {
   const LoadingHouseholdUpdateState({
     super.name,
     super.image,
+    super.icon,
     super.featureExpenses,
     super.featurePlanner,
     super.viewOrdering,
@@ -425,6 +438,7 @@ class LoadingHouseholdUpdateState extends HouseholdUpdateState {
   HouseholdUpdateState copyWith({
     String? name,
     String? image,
+    String? icon,
     String? language,
     String? currency,
     bool? featurePlanner,
@@ -442,6 +456,7 @@ class LoadingHouseholdUpdateState extends HouseholdUpdateState {
       LoadingHouseholdUpdateState(
         name: name ?? this.name,
         image: image ?? this.image,
+        icon: icon ?? this.icon,
         language: language ?? this.language,
         currency: currency ?? this.currency,
         featurePlanner: featurePlanner ?? this.featurePlanner,

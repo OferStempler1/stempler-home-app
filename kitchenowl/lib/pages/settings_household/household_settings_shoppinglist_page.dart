@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kitchenowl/widgets/symbol_picker.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
@@ -9,6 +10,7 @@ import 'package:sliver_tools/sliver_tools.dart';
 
 enum _ShoppinglistAction {
   rename,
+  symbol,
   locations,
   delete;
 }
@@ -63,10 +65,11 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                       );
                     },
                   );
-                  if (res != null) {
-                    BlocProvider.of<HouseholdUpdateCubit>(context)
-                        .addShoppingList(res);
-                  }
+                  if (res == null || !context.mounted) return;
+                  final icon = await showSymbolPicker(context);
+                  if (!context.mounted) return;
+                  BlocProvider.of<HouseholdUpdateCubit>(context)
+                      .addShoppingList(res, icon: icon);
                 },
               ),
             ],
@@ -180,6 +183,12 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                         Navigator.of(context).pop(_ShoppinglistAction.rename),
                   ),
                   ActionChip(
+                    avatar: const Icon(Icons.emoji_symbols_rounded),
+                    label: Text(AppLocalizations.of(context)!.symbol),
+                    onPressed: () =>
+                        Navigator.of(context).pop(_ShoppinglistAction.symbol),
+                  ),
+                  ActionChip(
                     avatar: const Icon(Icons.location_on_rounded),
                     label: Text(
                       AppLocalizations.of(context)!.shoppingListLocations,
@@ -221,6 +230,15 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
 
         if (res != null &&
             !await cubit.updateShoppingList(shoppingList.copyWith(name: res))) {
+          _showFailed(context);
+        }
+        break;
+      case _ShoppinglistAction.symbol:
+        final icon =
+            await showSymbolPicker(context, selected: shoppingList.icon);
+        if (icon != null &&
+            !await cubit
+                .updateShoppingList(shoppingList.copyWith(icon: icon))) {
           _showFailed(context);
         }
         break;

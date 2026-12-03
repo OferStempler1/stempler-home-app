@@ -6,6 +6,7 @@ import 'package:kitchenowl/models/model.dart';
 class ShoppingList extends Model {
   final int? id;
   final String name;
+  final String? icon;
   final List<ShoppinglistItem> items;
   final List<ItemWithDescription> recentItems;
   final List<ShoppingListLocation> locations;
@@ -13,6 +14,7 @@ class ShoppingList extends Model {
   const ShoppingList({
     this.id,
     required this.name,
+    this.icon,
     this.items = const [],
     this.recentItems = const [],
     this.locations = const [],
@@ -37,6 +39,7 @@ class ShoppingList extends Model {
     return ShoppingList(
       id: map['id'],
       name: map['name'],
+      icon: map['icon'],
       items: items,
       recentItems: recentItems,
       locations: locations,
@@ -45,6 +48,7 @@ class ShoppingList extends Model {
 
   ShoppingList copyWith({
     String? name,
+    String? icon,
     List<ShoppinglistItem>? items,
     List<ItemWithDescription>? recentItems,
     List<ShoppingListLocation>? locations,
@@ -52,17 +56,20 @@ class ShoppingList extends Model {
       ShoppingList(
         id: id,
         name: name ?? this.name,
+        icon: icon ?? this.icon,
         items: items ?? this.items,
         recentItems: recentItems ?? this.recentItems,
         locations: locations ?? this.locations,
       );
 
   @override
-  List<Object?> get props => [id, name, items, recentItems, locations];
+  List<Object?> get props => [id, name, icon, items, recentItems, locations];
 
   @override
+  // Sent only when set: servers without symbols reject the field.
   Map<String, dynamic> toJson() => {
         "name": name,
+        if (icon != null) "icon": icon,
       };
 
   Map<String, dynamic> toJsonWithLocations() => toJson()
