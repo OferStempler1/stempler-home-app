@@ -137,14 +137,12 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
               child: BlocListener<ShoppinglistCubit, ShoppinglistCubitState>(
                 bloc: cubit,
-                listener: (context, state) {
-                  if (state is! SearchShoppinglistCubitState &&
-                      state is! LoadingShoppinglistCubitState) {
-                    if (searchController.text.isNotEmpty) {
-                      searchController.clear();
-                    }
-                  }
-                },
+                // Only when leaving a search: a refresh that ends while the
+                // user is typing a new search must not wipe the text.
+                listenWhen: (previous, current) =>
+                    previous is SearchShoppinglistCubitState &&
+                    current is! SearchShoppinglistCubitState,
+                listener: (context, state) => searchController.clear(),
                 child: SearchTextField(
                   controller: searchController,
                   labelText:

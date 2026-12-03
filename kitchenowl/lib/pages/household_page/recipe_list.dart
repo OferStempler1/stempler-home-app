@@ -72,13 +72,12 @@ class _RecipeListPageState extends State<RecipeListPage> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
               child: BlocListener<RecipeListCubit, RecipeListState>(
                 bloc: cubit,
-                listener: (context, state) {
-                  if (state is! SearchRecipeListState) {
-                    if (searchController.text.isNotEmpty) {
-                      searchController.clear();
-                    }
-                  }
-                },
+                // Only when leaving a search: a refresh that ends while the
+                // user is typing a new search must not wipe the text.
+                listenWhen: (previous, current) =>
+                    previous is SearchRecipeListState &&
+                    current is! SearchRecipeListState,
+                listener: (context, state) => searchController.clear(),
                 child: SearchTextField(
                   controller: searchController,
                   labelText:
