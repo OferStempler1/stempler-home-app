@@ -3,7 +3,10 @@ import 'package:kitchenowl/styles/dynamic.dart';
 
 class SelectableButtonListTile extends StatefulWidget {
   final String title;
-  final Widget? tag;
+  // Row colours; when [accent] is set the icon and subtitle take it and the
+  // title the normal text colour.
+  final Color? background, accent;
+  final BorderSide? border;
   final TextDecoration? titleDecoration;
   final IconData? icon;
   final String? description;
@@ -17,7 +20,9 @@ class SelectableButtonListTile extends StatefulWidget {
   const SelectableButtonListTile({
     super.key,
     required this.title,
-    this.tag,
+    this.background,
+    this.accent,
+    this.border,
     this.titleDecoration,
     this.icon,
     this.description,
@@ -55,38 +60,31 @@ class _SelectableButtonListTileState extends State<SelectableButtonListTile> {
             ? const Icon(Icons.check_rounded)
             : widget.icon != null
                 ? Icon(widget.icon,
-                    color: !widget.raised
-                        ? Theme.of(context).iconTheme.color!.withAlpha(85)
-                        : Theme.of(context).iconTheme.color!.withAlpha(170))
+                    color: widget.accent != null
+                        ? widget.accent
+                        : !widget.raised
+                            ? Theme.of(context).iconTheme.color!.withAlpha(85)
+                            : Theme.of(context).iconTheme.color!.withAlpha(170))
                 : null,
-        title: Row(
-          children: [
-            Flexible(
-              child: Text(
-                widget.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                    decoration: widget.titleDecoration,
-                    color: !widget.raised
-                        ? Theme.of(context)
-                            .textTheme
-                            .bodyMedium!
-                            .color!
-                            .withAlpha(85)
-                        : Theme.of(context)
-                            .textTheme
-                            .bodyMedium!
-                            .color!
-                            .withAlpha(170)),
-              ),
-            ),
-            if (widget.tag != null)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(start: 8),
-                child: widget.tag,
-              ),
-          ],
+        title: Text(
+          widget.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+              decoration: widget.titleDecoration,
+              color: widget.accent != null
+                  ? Theme.of(context).colorScheme.onSurface
+                  : !widget.raised
+                      ? Theme.of(context)
+                          .textTheme
+                          .bodyMedium!
+                          .color!
+                          .withAlpha(85)
+                      : Theme.of(context)
+                          .textTheme
+                          .bodyMedium!
+                          .color!
+                          .withAlpha(170)),
         ),
         selected: widget.selected,
         subtitle: (widget.description?.isNotEmpty ?? false)
@@ -95,17 +93,19 @@ class _SelectableButtonListTileState extends State<SelectableButtonListTile> {
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                    color: !widget.raised
-                        ? Theme.of(context)
-                            .textTheme
-                            .bodySmall!
-                            .color!
-                            .withAlpha(85)
-                        : Theme.of(context)
-                            .textTheme
-                            .bodySmall!
-                            .color!
-                            .withAlpha(170)),
+                    color: widget.accent != null
+                        ? widget.accent
+                        : !widget.raised
+                            ? Theme.of(context)
+                                .textTheme
+                                .bodySmall!
+                                .color!
+                                .withAlpha(85)
+                            : Theme.of(context)
+                                .textTheme
+                                .bodySmall!
+                                .color!
+                                .withAlpha(170)),
               )
             : null,
         onTap: widget.onPressed,
@@ -128,14 +128,22 @@ class _SelectableButtonListTileState extends State<SelectableButtonListTile> {
     return (widget.listStyle == ListStyle.cards)
         ? Card(
             margin: const EdgeInsets.symmetric(vertical: 4),
-            elevation: !widget.raised ? 0 : null,
-            color: !widget.raised
-                ? ElevationOverlay.applySurfaceTint(
-                    Theme.of(context).colorScheme.surface,
-                    Theme.of(context).colorScheme.surfaceTint,
-                    1.5,
-                  )
-                : null,
+            elevation: !widget.raised || widget.background != null ? 0 : null,
+            shape: widget.border == null
+                ? null
+                : RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: widget.border!,
+                  ),
+            color: widget.background != null
+                ? widget.background
+                : !widget.raised
+                    ? ElevationOverlay.applySurfaceTint(
+                        Theme.of(context).colorScheme.surface,
+                        Theme.of(context).colorScheme.surfaceTint,
+                        1.5,
+                      )
+                    : null,
             child: listItem,
           )
         : listItem;

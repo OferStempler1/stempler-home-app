@@ -21,3 +21,14 @@ Color categoryColor(BuildContext context, Category category) {
       ? color.shade200
       : color.shade800;
 }
+
+/// A pale row background in the category's colour: a pastel in light theme,
+/// a dark low-saturation wash in dark theme, so text keeps its contrast.
+Color categoryTint(BuildContext context, Category category) {
+  final color = _palette[(category.id ?? 0) % _palette.length];
+  final surface = Theme.of(context).colorScheme.surface;
+
+  return Theme.of(context).brightness == Brightness.dark
+      ? Color.alphaBlend(color.shade700.withAlpha(56), surface)
+      : Color.alphaBlend(color.shade100.withAlpha(140), surface);
+}

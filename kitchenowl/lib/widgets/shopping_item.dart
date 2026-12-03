@@ -34,23 +34,6 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
     this.struckThrough = false,
   });
 
-  Widget _categoryTag(BuildContext context) {
-    final color = categoryColor(context, item.category!);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      decoration: BoxDecoration(
-        color: color.withAlpha(36),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        item.category!.name,
-        maxLines: 1,
-        style: Theme.of(context).textTheme.labelSmall!.copyWith(color: color),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final flags = parseFlags(item is ItemWithDescription
@@ -68,6 +51,12 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
       text,
     ].where((s) => s.isNotEmpty).join(' · ');
     final titleDecoration = struckThrough ? TextDecoration.lineThrough : null;
+    final isRaised =
+        raised ?? item is ShoppinglistItem || item is RecipeItem && selected;
+    // Active rows are tinted by category; bought (struck) rows stay quiet.
+    final tinted = isRaised && !struckThrough;
+    final category = item.category;
+    final scheme = Theme.of(context).colorScheme;
 
     return gridStyle
         ? SelectableButtonCard(
@@ -83,14 +72,31 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
           )
         : SelectableButtonListTile(
             title: title,
-            tag: item.category == null ? null : _categoryTag(context),
+            background: !tinted
+                ? null
+                : category != null
+                    ? categoryTint(context, category)
+                    : scheme.surface,
+            accent: tinted && category != null
+                ? categoryColor(context, category)
+                : null,
+            // On-the-list rows in search get a primary outline; rows with
+            // no category a hairline instead of a tint.
+            border: selected
+                ? BorderSide(color: scheme.primary, width: 2)
+                : tinted && category == null
+                    ? BorderSide(color: scheme.outlineVariant)
+                    : null,
             titleDecoration: titleDecoration,
             selected: selected,
             icon: ItemIcons.get(item),
             listStyle: listStyle,
-            raised: raised ??
-                item is ShoppinglistItem || item is RecipeItem && selected,
-            description: description,
+            raised: isRaised,
+            description: tinted && category != null
+                ? [category.name, description]
+                    .where((s) => s.isNotEmpty)
+                    .join(' · ')
+                : description,
             onPressed: onPressed != null ? () => onPressed!(item) : null,
             onLongPressed:
                 onLongPressed != null ? () => onLongPressed!(item) : null,
