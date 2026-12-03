@@ -172,7 +172,9 @@ class _HouseholdAddPageState extends State<HouseholdAddPage> {
             SliverCrossAxisConstrained(
               maxCrossAxisExtent: 600,
               child: SliverPadding(
-                padding: const EdgeInsets.all(16),
+                // Clear of the system navigation bar.
+                padding: EdgeInsets.fromLTRB(
+                    16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
                 sliver: SliverToBoxAdapter(
                   child: BlocBuilder<HouseholdAddCubit, HouseholdAddState>(
                     bloc: cubit,
