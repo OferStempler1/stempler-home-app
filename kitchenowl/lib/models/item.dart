@@ -336,7 +336,7 @@ class RecipeItem extends ItemWithDescription {
   }) {
     if (!addDescriptionWhenEmpty) return this;
 
-    return copyWith(description: StringScaler.scale(description, factor));
+    return copyWith(description: StringScaler.scaleAmount(description, factor));
   }
 
   Item toItem() => Item(

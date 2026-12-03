@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fraction/fraction.dart';
+import 'package:kitchenowl/models/nullable.dart';
 import 'package:kitchenowl/helpers/recipe_yields.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
@@ -47,6 +48,36 @@ class RecipeCubit extends Cubit<RecipeState> {
     emit(state.copyWith(
       selectedYields: selectedYields,
     ));
+  }
+
+  /// Logs (or undoes) a cook of this recipe. True when the server took it.
+  Future<bool> setCooked(bool cooked) async {
+    final res = await ApiService.getInstance()
+        .setRecipeCooked(state.recipe, cooked)
+        .catchError((_) => null);
+    if (res == null || isClosed) return false;
+    emit(state.copyWith(
+      recipe: state.recipe.copyWith(
+        cookedCount: res.$1,
+        lastCookedAt: Nullable(res.$2),
+      ),
+    ));
+    setUpdateState(UpdateEnum.updated);
+
+    return true;
+  }
+
+  /// Likes or unlikes for a member: yourself, or anyone as an admin.
+  Future<bool> toggleLike(int userId) async {
+    final liked = !state.recipe.likedBy.contains(userId);
+    final res = await ApiService.getInstance()
+        .setRecipeLike(state.recipe, userId, liked)
+        .catchError((_) => null);
+    if (res == null || isClosed) return false;
+    emit(state.copyWith(recipe: state.recipe.copyWith(likedBy: res)));
+    setUpdateState(UpdateEnum.updated);
+
+    return true;
   }
 
   void setUpdateState(UpdateEnum updateState) {

@@ -217,13 +217,14 @@ class ApiService {
     dynamic body, {
     Encoding? encoding,
     Duration? timeout,
+    Map<String, String>? extraHeaders,
   }) =>
       _handleRequest(
         timeout: timeout,
         () => _client.post(
           Uri.parse(baseUrl + url),
           body: body,
-          headers: headers,
+          headers: {...headers, ...?extraHeaders},
           encoding: encoding,
         ),
       );

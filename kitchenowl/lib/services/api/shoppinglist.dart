@@ -98,13 +98,19 @@ extension ShoppinglistApi on ApiService {
     return res.statusCode == 200;
   }
 
+  /// [idempotencyKey]: the same for every re-send of one add, so the
+  /// server adds the amounts once.
   Future<bool> addRecipeItems(
     ShoppingList shoppinglist,
-    List<RecipeItem> items,
-  ) async {
+    List<RecipeItem> items, {
+    String? idempotencyKey,
+  }) async {
     final res = await post(
       '${route(shoppinglist: shoppinglist)}/recipeitems',
       jsonEncode({'items': items.map((e) => e.toJsonWithId()).toList()}),
+      extraHeaders: {
+        if (idempotencyKey != null) 'Idempotency-Key': idempotencyKey,
+      },
     );
 
     return res.statusCode == 200;

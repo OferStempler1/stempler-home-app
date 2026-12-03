@@ -860,5 +860,22 @@
   "recipeAddIngredients": "הוסף מצרכים לרשימה",
   "recipeAddNumberToList": "הוסף {number} מצרכים לרשימה",
   "recipeAddedToList": "נוספו לרשימה {list}",
-  "recipeOpenList": "פתח רשימה"
+  "recipeOpenList": "פתח רשימה",
+  "timerStart": "הפעלת טיימר ל{text}",
+  "timers": "טיימרים",
+  "timerDone": "הזמן נגמר!",
+  "timerMinutes": "כמה דקות?",
+  "timerLess": "דקה פחות",
+  "timerMore": "דקה יותר",
+  "timerPause": "השהיה",
+  "timerResume": "המשך",
+  "timerStop": "עצירה",
+  "cookingMode": "מצב בישול",
+  "cookingModeOn": "מצב בישול: המסך לא ייכבה",
+  "recipeCookedToday": "בישלתי היום",
+  "recipeLastCooked": "בושל {when}",
+  "recipeCookedTimes": "{count, plural, =1{פעם אחת} other{{count} פעמים}}",
+  "recipeNeverCooked": "עוד לא בושל",
+  "recipeCookedLogged": "נרשם שבישלתם היום",
+  "daysAgo": "לפני {count} ימים"
 }

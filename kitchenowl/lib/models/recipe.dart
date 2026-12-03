@@ -1,3 +1,4 @@
+import 'package:kitchenowl/models/nullable.dart';
 import 'package:kitchenowl/helpers/recipe_yields.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/model.dart';
@@ -32,6 +33,10 @@ class Recipe extends Model {
   /// Shared with every user of the app (server `public`).
   final bool isPublic;
 
+  /// The household's cook log (server `cooked_count`, `last_cooked_at`).
+  final int cookedCount;
+  final DateTime? lastCookedAt;
+
   /// The household this recipe belongs to, the contained field is not complete and should only be used for external recipes
   final Household? household;
 
@@ -56,6 +61,8 @@ class Recipe extends Model {
     this.curated = false,
     this.likedBy = const [],
     this.isPublic = false,
+    this.cookedCount = 0,
+    this.lastCookedAt,
   });
 
   factory Recipe.fromJson(Map<String, dynamic> map) {
@@ -106,6 +113,10 @@ class Recipe extends Model {
       curated: map['server_curated'] ?? false,
       likedBy: List<int>.from(map['liked_by'] ?? const []),
       isPublic: map['public'] ?? false,
+      cookedCount: map['cooked_count'] ?? 0,
+      lastCookedAt: map['last_cooked_at'] == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(map['last_cooked_at']),
     );
   }
 
@@ -127,6 +138,8 @@ class Recipe extends Model {
     bool? curated,
     List<int>? likedBy,
     bool? isPublic,
+    int? cookedCount,
+    Nullable<DateTime>? lastCookedAt,
   }) =>
       Recipe(
         id: id,
@@ -142,6 +155,8 @@ class Recipe extends Model {
         curated: curated ?? this.curated,
         likedBy: likedBy ?? this.likedBy,
         isPublic: isPublic ?? this.isPublic,
+        cookedCount: cookedCount ?? this.cookedCount,
+        lastCookedAt: (lastCookedAt ?? Nullable(this.lastCookedAt)).value,
         imageHash: imageHash,
         image: image ?? this.image,
         tags: tags ?? this.tags,
@@ -185,6 +200,8 @@ class Recipe extends Model {
         curated,
         likedBy,
         isPublic,
+        cookedCount,
+        lastCookedAt,
       ];
 
   @override
@@ -211,6 +228,11 @@ class Recipe extends Model {
       "items": items.map((e) => e.toJsonWithId()).toList(),
       "tags": tags.map((e) => e.toJsonWithId()).toList(),
       if (imageHash != null) "photo_hash": imageHash,
+      // Kept in the offline copy, so the page shows them offline too.
+      "liked_by": likedBy,
+      "public": isPublic,
+      "cooked_count": cookedCount,
+      "last_cooked_at": lastCookedAt?.millisecondsSinceEpoch,
       "planned_cooking_dates":
           plannedCookingDates.map((e) => e.millisecondsSinceEpoch).toList(),
       "household_id": householdId,

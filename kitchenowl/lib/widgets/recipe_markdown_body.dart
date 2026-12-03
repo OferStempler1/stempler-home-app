@@ -9,16 +9,22 @@ import 'package:kitchenowl/helpers/short_image_markdown_extension.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/widgets/kitchenowl_markdown_builder.dart';
+import 'package:kitchenowl/widgets/recipe/step_timers.dart';
 import 'package:markdown/markdown.dart' as md;
 
 class RecipeMarkdownBody extends StatelessWidget {
   final Recipe recipe;
   final MarkdownElementBuilder? recipeItemBuilder;
 
+  /// Set on the recipe page: times in the steps become timer buttons that
+  /// lead back to this route.
+  final String? timerRoute;
+
   const RecipeMarkdownBody({
     super.key,
     required this.recipe,
     this.recipeItemBuilder,
+    this.timerRoute,
   });
 
   List<md.Node> _parseAndGroupMarkdown(md.ExtensionSet extensionSet) {
@@ -77,6 +83,7 @@ class RecipeMarkdownBody extends StatelessWidget {
           [
             ShortImageMarkdownSyntax(),
             RecipeExplicitItemMarkdownSyntax(recipe),
+            if (timerRoute != null) StepTimerSyntax(),
           ],
     );
 
@@ -92,6 +99,11 @@ class RecipeMarkdownBody extends StatelessWidget {
                 RecipeCubitItemMarkdownBuilder(
                   cubit: BlocProvider.of<RecipeCubit>(context),
                 ),
+            if (timerRoute != null)
+              'stepTimer': StepTimerBuilder(
+                recipeName: recipe.name,
+                route: timerRoute!,
+              ),
           },
           extensionSet: extensionSet,
           imageBuilder: (uri, title, alt) => Image(
@@ -125,69 +137,76 @@ class RecipeMarkdownBody extends StatelessWidget {
         );
         if (node is md.Element && node.tag == 'li')
           return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.only(top: 8),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // No "." after the number: in RTL "1." shows as ".1".
                 Container(
-                  padding: const EdgeInsets.all(12),
-                  margin: const EdgeInsets.only(right: 12),
-                  width: 55,
+                  width: 34,
+                  height: 34,
+                  margin: const EdgeInsetsDirectional.only(end: 12),
                   alignment: Alignment.center,
-                  child: Text(
-                    "${node.attributes['indexText']}.",
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color:
-                              Theme.of(context).colorScheme.onPrimaryContainer,
-                        ),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                  ),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: Theme.of(context).colorScheme.primaryContainer,
                   ),
+                  child: Text(
+                    "${node.attributes['indexText']}",
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          height: 1,
+                          color:
+                              Theme.of(context).colorScheme.onPrimaryContainer,
+                        ),
+                    maxLines: 1,
+                  ),
                 ),
                 Expanded(
-                    child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Divider(),
-                    if (stepImage != null)
-                      Image(
-                        fit: BoxFit.cover,
-                        frameBuilder:
-                            (context, child, frame, wasSynchronouslyLoaded) =>
-                                Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(16),
-                            child: child,
-                          ),
-                        ),
-                        image: getImageProvider(
-                            context,
-                            int.tryParse(stepImage) == 0
-                                ? recipe.image ?? stepImage
-                                : stepImage),
-                        loadingBuilder: (context, child, progress) =>
-                            progress == null
-                                ? child
-                                : Center(
-                                    child: CircularProgressIndicator(
-                                      value: (progress.expectedTotalBytes !=
-                                              null)
-                                          ? (progress.cumulativeBytesLoaded /
-                                              progress.expectedTotalBytes!)
-                                          : null,
-                                    ),
+                    // Puts the first line level with the number's circle.
+                    child: Padding(
+                        padding: const EdgeInsets.only(top: 7),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (stepImage != null)
+                              Image(
+                                fit: BoxFit.cover,
+                                frameBuilder: (context, child, frame,
+                                        wasSynchronouslyLoaded) =>
+                                    Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(16),
+                                    child: child,
                                   ),
-                        errorBuilder: (context, url, error) =>
-                            const Icon(Icons.error),
-                      ),
-                    child,
-                  ],
-                )),
+                                ),
+                                image: getImageProvider(
+                                    context,
+                                    int.tryParse(stepImage) == 0
+                                        ? recipe.image ?? stepImage
+                                        : stepImage),
+                                loadingBuilder: (context, child, progress) =>
+                                    progress == null
+                                        ? child
+                                        : Center(
+                                            child: CircularProgressIndicator(
+                                              value: (progress
+                                                          .expectedTotalBytes !=
+                                                      null)
+                                                  ? (progress
+                                                          .cumulativeBytesLoaded /
+                                                      progress
+                                                          .expectedTotalBytes!)
+                                                  : null,
+                                            ),
+                                          ),
+                                errorBuilder: (context, url, error) =>
+                                    const Icon(Icons.error),
+                              ),
+                            child,
+                          ],
+                        ))),
               ],
             ),
           );

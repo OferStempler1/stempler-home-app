@@ -202,6 +202,34 @@ class LocationService {
         false;
   }
 
+  /// A plain alert now, with the phone's sound (cooking timers).
+  static Future<void> alert({
+    required int id,
+    required String channel,
+    required String title,
+    String? body,
+  }) async {
+    if (!isGeofencingSupported) return;
+    try {
+      await _initNotifications();
+      await _notifications.show(
+        id: id,
+        title: title,
+        body: body,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            'cooking_timers',
+            channel,
+            importance: Importance.max,
+            priority: Priority.max,
+            category: AndroidNotificationCategory.alarm,
+          ),
+          iOS: const DarwinNotificationDetails(),
+        ),
+      );
+    } catch (_) {}
+  }
+
   /// Returns the current position or null if it cannot be determined.
   /// Never asks the user for permission unless [requestPermission] is set.
   static Future<Position?> getCurrentPosition({

@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kitchenowl/widgets/recipe/step_timers.dart';
 import 'package:kitchenowl/config.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/server_info_cubit.dart';
@@ -228,7 +229,18 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                   builder: (context, child) =>
                       AnnotatedRegion<SystemUiOverlayStyle>(
                     value: _getSystemUI(context, state),
-                    child: child ?? const SizedBox(),
+                    // Cooking timers float over every page.
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        child ?? const SizedBox(),
+                        Overlay(initialEntries: [
+                          OverlayEntry(
+                            builder: (_) => const CookingTimersPill(),
+                          ),
+                        ]),
+                      ],
+                    ),
                   ),
                   onGenerateTitle: (BuildContext context) =>
                       AppLocalizations.of(context)!.appTitle,

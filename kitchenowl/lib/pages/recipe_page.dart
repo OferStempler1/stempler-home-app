@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:kitchenowl/helpers/recipe_share.dart';
 import 'package:kitchenowl/helpers/recipe_yields.dart';
 import 'package:kitchenowl/router.dart';
 import 'package:kitchenowl/widgets/recipe/add_ingredients_sheet.dart';
+import 'package:kitchenowl/widgets/recipe/recipe_family.dart';
 import 'package:kitchenowl/widgets/recipe/yields_stepper.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
@@ -16,15 +19,14 @@ import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/pages/recipe_add_update_page.dart';
 import 'package:kitchenowl/kitchenowl.dart';
-import 'package:kitchenowl/pages/recipe_cooking_page.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
-import 'package:kitchenowl/services/storage/storage.dart';
 import 'package:kitchenowl/widgets/recipe_markdown_body.dart';
 import 'package:kitchenowl/widgets/recipe_source_chip.dart';
 import 'package:kitchenowl/widgets/report_dialog.dart';
 import 'package:kitchenowl/widgets/sliver_with_pinned_footer.dart';
 import 'package:kitchenowl/helpers/responsive.dart';
 import 'package:sliver_tools/sliver_tools.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:tuple/tuple.dart';
 
 class RecipePage extends StatefulWidget {
@@ -77,9 +79,60 @@ class _RecipePageState extends State<RecipePage> {
     );
   }
 
+  bool _cooking = false;
+  bool _wasAwake = false;
+  Timer? _cookedTimer;
+
+  /// Keeps the screen on. Ten minutes of it count as having cooked the
+  /// recipe (once per visit, with an undo).
+  Future<void> _setCooking(bool on) async {
+    setState(() => _cooking = on);
+    if (on) {
+      // The shopping list may keep the screen on too; leave that as it was.
+      _wasAwake = await WakelockPlus.enabled;
+      WakelockPlus.enable();
+    } else if (!_wasAwake) {
+      WakelockPlus.disable();
+    }
+    if (!mounted) return;
+    _cookedTimer?.cancel();
+    _cookedTimer = null;
+    if (!on) return;
+    final loc = AppLocalizations.of(context)!;
+    showSnackbar(
+        context: context, width: null, content: Text(loc.cookingModeOn));
+    if (!_loggedCooked && cubit.state.isOwningHousehold) {
+      _cookedTimer = Timer(const Duration(minutes: 10), _logCooked);
+    }
+  }
+
+  bool _loggedCooked = false;
+
+  Future<void> _logCooked() async {
+    if (_loggedCooked || !mounted) return;
+    _loggedCooked = true;
+    if (!await cubit.setCooked(true) || !mounted) return;
+    final loc = AppLocalizations.of(context)!;
+    showSnackbar(
+      context: context,
+      width: null,
+      duration: const Duration(seconds: 6),
+      content: Text(loc.recipeCookedLogged),
+      action: SnackBarAction(
+        label: loc.undo,
+        onPressed: () {
+          _loggedCooked = false;
+          cubit.setCooked(false);
+        },
+      ),
+    );
+  }
+
   @override
   void dispose() {
     cubit.close();
+    _cookedTimer?.cancel();
+    if (_cooking && !_wasAwake) WakelockPlus.disable();
     super.dispose();
   }
 
@@ -155,6 +208,7 @@ class _RecipePageState extends State<RecipePage> {
                         ),
                       if (state.recipe.prepTime + state.recipe.cookTime > 0)
                         const SizedBox(height: 16),
+                      if (state.isOwningHousehold) const RecipeFamily(),
                     ],
                   ),
                 ),
@@ -209,7 +263,12 @@ class _RecipePageState extends State<RecipePage> {
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 sliver: SliverToBoxAdapter(
-                  child: RecipeMarkdownBody(recipe: state.recipe),
+                  child: RecipeMarkdownBody(
+                    recipe: state.recipe,
+                    timerRoute: state.household != null
+                        ? "/household/${state.household!.id}/recipes/details/${state.recipe.id}"
+                        : "/recipe/${state.recipe.id}",
+                  ),
                 ),
               ),
             ];
@@ -466,33 +525,36 @@ class _RecipePageState extends State<RecipePage> {
                               icon: Icon(Icons.adaptive.share_rounded),
                             ),
                           ),
-                        if (state.recipe.description.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: LoadingIconButton(
-                              tooltip: AppLocalizations.of(context)!.start,
-                              variant: state.recipe.image == null ||
-                                      state.recipe.image!.isEmpty ||
-                                      isCollapsed
-                                  ? LoadingIconButtonVariant.standard
-                                  : LoadingIconButtonVariant.filledTonal,
-                              onPressed: () async {
-                                final textScaleFactor = await PreferenceStorage
-                                        .getInstance()
-                                    .readDouble(
-                                        key:
-                                            "recipeCookingPageTextScaleFactor");
-                                Navigator.of(context).push(MaterialPageRoute(
-                                  builder: (context) => RecipeCookingPage(
-                                    recipe: state.dynamicRecipe,
-                                    initialTextScaleFactor: textScaleFactor,
-                                    recipeScaleFactor: state.scaleFactor,
-                                  ),
-                                ));
-                              },
-                              icon: const Icon(Icons.soup_kitchen_rounded),
-                            ),
+                        // Cooking mode: the screen stays on while you cook.
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 8),
+                          child: IconButton(
+                            tooltip: AppLocalizations.of(context)!.cookingMode,
+                            isSelected: _cooking,
+                            style: _cooking ||
+                                    !(state.recipe.image == null ||
+                                        state.recipe.image!.isEmpty ||
+                                        isCollapsed)
+                                ? IconButton.styleFrom(
+                                    backgroundColor: _cooking
+                                        ? Theme.of(context).colorScheme.primary
+                                        : Theme.of(context)
+                                            .colorScheme
+                                            .secondaryContainer,
+                                    foregroundColor: _cooking
+                                        ? Theme.of(context)
+                                            .colorScheme
+                                            .onPrimary
+                                        : null,
+                                  )
+                                : null,
+                            onPressed: () => _setCooking(!_cooking),
+                            icon: const Icon(
+                                Icons.local_fire_department_outlined),
+                            selectedIcon:
+                                const Icon(Icons.local_fire_department_rounded),
                           ),
+                        ),
                         if (!App.isOffline && state.isOwningHousehold)
                           Padding(
                             padding: const EdgeInsets.only(right: 8),

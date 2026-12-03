@@ -30,7 +30,7 @@ class RecipeItemMarkdownBuilder extends MarkdownElementBuilder {
     String? overridenDescription = element.attributes["description"];
     if (overridenDescription != null && itemScaledFactor != null) {
       overridenDescription =
-          StringScaler.scale(overridenDescription, itemScaledFactor!);
+          StringScaler.scaleAmount(overridenDescription, itemScaledFactor!);
     }
     return RichText(
       text: TextSpan(children: [
@@ -87,7 +87,7 @@ class RecipeCubitItemMarkdownBuilder extends MarkdownElementBuilder {
 
               String? overridenDescription = element.attributes["description"];
               if (overridenDescription != null && state.isScaled) {
-                overridenDescription = StringScaler.scale(
+                overridenDescription = StringScaler.scaleAmount(
                     overridenDescription, state.scaleFactor!);
               }
 

@@ -3,6 +3,17 @@ import 'package:intl/intl.dart';
 import 'dart:math' as math;
 
 abstract class StringScaler {
+  /// An ingredient amount for another yield. Bracketed equivalents
+  /// ("2 כוסות (200 גרם)") don't scale, so they are left out when scaled.
+  static String scaleAmount(String amount, Fraction factor) {
+    if (factor.toDouble() == 1) return amount;
+
+    return scale(
+      amount.replaceAll(RegExp(r'\s*\([^()]*\)'), '').trim(),
+      factor,
+    );
+  }
+
   static String scale(String str, Fraction factor, [int decimals = 2]) {
     if (str.isEmpty) str = "1x";
     // Replace custom unicode

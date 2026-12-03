@@ -69,6 +69,33 @@ extension RecipeApi on ApiService {
     return res.statusCode == 200;
   }
 
+  /// Likes or unlikes for [userId] (an admin may for others). The new
+  /// `liked_by`, or null when refused.
+  Future<List<int>?> setRecipeLike(
+      Recipe recipe, int userId, bool liked) async {
+    final path = '$baseRoute/${recipe.id}/like';
+    final body = jsonEncode({'user_id': userId});
+    final res = liked ? await put(path, body) : await delete(path, body: body);
+    if (res.statusCode != 200) return null;
+
+    return List<int>.from(jsonDecode(res.body)['liked_by'] ?? const []);
+  }
+
+  /// Logs a cook now, or takes the last one back. The new count and date.
+  Future<(int, DateTime?)?> setRecipeCooked(Recipe recipe, bool cooked) async {
+    final res = cooked
+        ? await post('$baseRoute/${recipe.id}/cooked', '{}')
+        : await delete('$baseRoute/${recipe.id}/cooked/last');
+    if (res.statusCode != 200) return null;
+    final body = jsonDecode(res.body);
+    final last = body['last_cooked_at'];
+
+    return (
+      (body['cooked_count'] ?? 0) as int,
+      last == null ? null : DateTime.fromMillisecondsSinceEpoch(last),
+    );
+  }
+
   Future<List<Recipe>?> getRecipesFiltered(
     Household household,
     Set<Tag> filter,

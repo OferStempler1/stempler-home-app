@@ -40,5 +40,9 @@ void main() {
     expect(StringScaler.scale('3 כפות', yieldsFactor(1, 2)), '1½ כפות');
     expect(StringScaler.scale('קורט', yieldsFactor(2, 1)), 'קורט');
     expect(StringScaler.scale('לפי הטעם', yieldsFactor(3, 1)), 'לפי הטעם');
+    expect(StringScaler.scaleAmount('2 כוסות (200 גרם)', yieldsFactor(2, 1)),
+        '4 כוסות');
+    expect(StringScaler.scaleAmount('2 כוסות (200 גרם)', yieldsFactor(1, 1)),
+        '2 כוסות (200 גרם)');
   });
 }

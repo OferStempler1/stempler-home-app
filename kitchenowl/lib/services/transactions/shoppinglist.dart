@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/helpers/item_name.dart';
@@ -364,12 +366,17 @@ class TransactionShoppingListAddRecipeItems extends Transaction<bool> {
   final ShoppingList shoppinglist;
   final List<RecipeItem> items;
 
+  /// Kept with the queued add, so a re-send is not counted twice.
+  final String idempotencyKey;
+
   TransactionShoppingListAddRecipeItems({
     required this.household,
     required this.shoppinglist,
     required this.items,
+    String? idempotencyKey,
     DateTime? timestamp,
-  }) : super.internal(
+  })  : idempotencyKey = idempotencyKey ?? newIdempotencyKey(),
+        super.internal(
           timestamp ?? DateTime.now(),
           "TransactionShoppingListAddRecipeItems",
         );
@@ -385,6 +392,7 @@ class TransactionShoppingListAddRecipeItems extends Transaction<bool> {
       household: Household.fromJson(map['household']),
       shoppinglist: ShoppingList.fromJson(map['shoppinglist']),
       items: items,
+      idempotencyKey: map['idempotency_key'],
       timestamp: timestamp,
     );
   }
@@ -398,6 +406,7 @@ class TransactionShoppingListAddRecipeItems extends Transaction<bool> {
       "household": household.toJsonWithId(),
       "shoppinglist": shoppinglist.toJsonWithId(),
       "items": items.map((e) => e.toJsonWithId()).toList(),
+      "idempotency_key": idempotencyKey,
     });
 
   @override
@@ -424,6 +433,22 @@ class TransactionShoppingListAddRecipeItems extends Transaction<bool> {
 
   @override
   Future<bool?> runOnline() {
-    return ApiService.getInstance().addRecipeItems(shoppinglist, items);
+    return ApiService.getInstance().addRecipeItems(
+      shoppinglist,
+      items,
+      idempotencyKey: idempotencyKey,
+    );
   }
+}
+
+/// A random v4 UUID.
+String newIdempotencyKey() {
+  final r = Random.secure();
+  final b = List<int>.generate(16, (_) => r.nextInt(256));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-'
+      '${h.substring(16, 20)}-${h.substring(20)}';
 }
