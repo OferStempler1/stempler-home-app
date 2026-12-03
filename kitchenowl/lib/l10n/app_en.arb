@@ -782,6 +782,12 @@
       }
     }
   },
+  "itemOnList": "{name} is already on the list",
+  "@itemOnList": {"placeholders": {"name": {"type": "String"}}},
+  "addItemStyle": "Adding items",
+  "addItemChips": "List stays in view",
+  "addItemPanel": "Floating suggestions",
+  "addItemHint": "Type and press Enter; the field clears for the next item",
   "itemQueued": "No connection: {name} will be sent when it is back",
   "@itemQueued": {
     "placeholders": {

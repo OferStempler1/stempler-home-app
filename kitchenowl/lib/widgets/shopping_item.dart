@@ -10,6 +10,28 @@ import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/widgets/selectable_button_list_tile.dart';
 
+/// Items added a moment ago, marked on the list; the newest is scrolled to.
+class JustAdded extends InheritedWidget {
+  final Set<String> names;
+  final String? scrollTo;
+  final VoidCallback onScrolled;
+
+  const JustAdded({
+    super.key,
+    required this.names,
+    required this.scrollTo,
+    required this.onScrolled,
+    required super.child,
+  });
+
+  static JustAdded? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<JustAdded>();
+
+  @override
+  bool updateShouldNotify(JustAdded old) =>
+      !const SetEquality().equals(names, old.names) || scrollTo != old.scrollTo;
+}
+
 class ShoppingItemWidget<T extends Item> extends StatelessWidget {
   final T item;
   final void Function(T)? onPressed;
@@ -71,6 +93,21 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
         : listItem.updatedBy ??
             listCubit?.household.member
                 ?.firstWhereOrNull((m) => m.id == listItem.createdById);
+    final just = item is ShoppinglistItem ? JustAdded.of(context) : null;
+    final fresh = just?.names.contains(item.name) ?? false;
+    if (just != null && just.scrollTo == item.name) {
+      // shortcut: only rows already built (on screen or near) are scrolled
+      // to; a far one in a long list is not, then only the card shows it.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        just.onScrolled();
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.5,
+          duration: const Duration(milliseconds: 300),
+        );
+      });
+    }
     final trailing = author == null
         ? extraOption
         : Row(
@@ -98,21 +135,27 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
           )
         : SelectableButtonListTile(
             title: title,
-            background: !tinted
-                ? null
-                : category != null
-                    ? categoryTint(context, category, categories)
-                    : scheme.surface,
+            background: fresh
+                ? (Theme.of(context).brightness == Brightness.dark
+                    ? Colors.amber.shade900.withAlpha(110)
+                    : Colors.amber.shade100)
+                : !tinted
+                    ? null
+                    : category != null
+                        ? categoryTint(context, category, categories)
+                        : scheme.surface,
             accent: tinted && category != null
                 ? categoryColor(context, category, categories)
                 : null,
             // On-the-list rows in search get a primary outline; rows with
             // no category a hairline instead of a tint.
-            border: selected
-                ? BorderSide(color: scheme.primary, width: 2)
-                : tinted && category == null
-                    ? BorderSide(color: scheme.outlineVariant)
-                    : null,
+            border: fresh
+                ? BorderSide(color: Colors.amber.shade600, width: 2)
+                : selected
+                    ? BorderSide(color: scheme.primary, width: 2)
+                    : tinted && category == null
+                        ? BorderSide(color: scheme.outlineVariant)
+                        : null,
             titleDecoration: titleDecoration,
             selected: selected,
             icon: ItemIcons.get(item),

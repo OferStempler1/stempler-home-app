@@ -578,8 +578,14 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
       _refreshThread = null;
       // While a search is shown, only an answer for the text now in the
       // field may replace it (also keeps a plain refresh from ending it).
-      final typed = state is SearchShoppinglistCubitState ? _typedQuery : null;
-      if (typed == null || typed.isEmpty || query == typed) {
+      final typed = _typedQuery;
+      // An answer for text no longer in the field is dropped (an add may
+      // have emptied it meanwhile).
+      final stale = query != null && query.isNotEmpty && query != typed;
+      final searching = state is SearchShoppinglistCubitState &&
+          typed != null &&
+          typed.isNotEmpty;
+      if (!stale && (!searching || query == typed)) {
         emit(resState);
         _handleRequestedShoppingList();
       }

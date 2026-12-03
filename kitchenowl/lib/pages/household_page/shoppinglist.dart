@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:kitchenowl/helpers/list_color.dart';
 import 'package:kitchenowl/widgets/shopping_list/list_image.dart';
+import 'package:kitchenowl/widgets/shopping_item.dart';
 import 'package:kitchenowl/widgets/symbol_picker.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
@@ -36,8 +37,11 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
   final TextEditingController searchController = TextEditingController();
   // "Add mode" is simply the search field having focus.
   final FocusNode _searchFocus = FocusNode();
-  // Name of the item added last, shown briefly above the field.
+  // What was just added, shown briefly in a card.
   String? _added;
+  // Rows added in the last seconds are marked on the list.
+  final _justAdded = <String, Timer>{};
+  String? _scrollTo;
   Timer? _addedTimer;
   bool _checkingLocation = false;
   // The shopping list whose location the user is currently at and that was
@@ -102,6 +106,9 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     searchController.dispose();
     _searchFocus.dispose();
     _addedTimer?.cancel();
+    for (final t in _justAdded.values) {
+      t.cancel();
+    }
     _queuedAdds.cancel();
     super.dispose();
   }
@@ -358,14 +365,168 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
 
   /// "+" keeps the search open so the row becomes a stepper; Enter closes it
   /// for the next item.
-  void _add(ShoppinglistCubit cubit, Item item, {bool stayInSearch = true}) {
-    cubit.add(item, stayInSearch: stayInSearch);
-    setState(() => _added = item.name);
+  /// Adds [item], empties the field for the next one and keeps typing open;
+  /// the list stays in view with the new row marked.
+  void _add(ShoppinglistCubit cubit, Item item) {
+    final loc = AppLocalizations.of(context)!;
+    final onList = item is ShoppinglistItem;
+    if (!onList) cubit.add(item);
+    cubit.searchLocally(''); // also drops a slower answer for the old text
+    searchController.clear();
+    final name = item.name;
+    _justAdded[name]?.cancel();
+    _justAdded[name] = Timer(const Duration(seconds: 12), () {
+      if (mounted) setState(() => _justAdded.remove(name));
+    });
+    setState(() {
+      _added = onList ? loc.itemOnList(name) : loc.itemAdded(name);
+      _scrollTo = name;
+    });
     // Long enough for a young reader; a new add restarts it.
     _addedTimer?.cancel();
-    _addedTimer = Timer(const Duration(milliseconds: 1200), () {
-      if (mounted) setState(() => _added = null);
+    _addedTimer = Timer(const Duration(milliseconds: 1600), () {
+      // A row too far down to be built is not scrolled to later either.
+      if (mounted) {
+        setState(() {
+          _added = null;
+          _scrollTo = null;
+        });
+      }
     });
+  }
+
+  /// What to offer: matches for the text, else (chips) the bought items.
+  List<Item> _suggestions(ShoppinglistCubitState state, bool chips) =>
+      state is SearchShoppinglistCubitState
+          ? state.result
+          : chips
+              ? state.selectedShoppinglist?.recentItems ?? const []
+              : const [];
+
+  /// Option A: one fixed band of chips between the list and the field. It
+  /// never grows; only the chips that fit in its two rows show.
+  Widget _chipZone(ShoppinglistCubit cubit, ShoppinglistCubitState state) {
+    final items = _suggestions(state, true);
+    final scheme = Theme.of(context).colorScheme;
+    const chip = 44.0, gap = 8.0;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: SizedBox(
+        height: chip * 2 + gap,
+        child: items.isEmpty
+            ? Center(
+                child: Text(
+                  AppLocalizations.of(context)!.addItemHint,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              )
+            : Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  for (final item in items)
+                    _suggestion(cubit, item, height: chip, chip: true),
+                ],
+              ),
+      ),
+    );
+  }
+
+  /// Option B: a fixed panel over the list while typing. Its height does not
+  /// follow the number of matches; as many rows as fit show.
+  Widget _panel(ShoppinglistCubit cubit, ShoppinglistCubitState state) {
+    final items = _suggestions(state, false);
+    if (!_searchFocus.hasFocus || items.isEmpty) return const SizedBox.shrink();
+    const row = 56.0;
+
+    return LayoutBuilder(builder: (context, constraints) {
+      final rows = (constraints.maxHeight * 0.6 / row).floor().clamp(0, 6);
+      if (rows == 0) return const SizedBox.shrink();
+
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+        child: Material(
+          elevation: 8,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: SizedBox(
+            height: rows * row,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final item in items.take(rows))
+                  _suggestion(cubit, item, height: row, chip: false),
+              ],
+            ),
+          ),
+        ),
+      );
+    });
+  }
+
+  Widget _suggestion(
+    ShoppinglistCubit cubit,
+    Item item, {
+    required double height,
+    required bool chip,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final onList = item is ShoppinglistItem;
+    final description =
+        item is ItemWithDescription && !onList ? item.description : '';
+    final label = Text.rich(
+      TextSpan(children: [
+        TextSpan(text: item.name),
+        if (description.isNotEmpty)
+          TextSpan(
+            text: ' · $description',
+            style: TextStyle(color: scheme.onSurfaceVariant),
+          ),
+      ]),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontSize: 18),
+    );
+    final mark = onList
+        ? Icon(Icons.check_rounded, size: 20, color: scheme.primary)
+        : item.id == null
+            ? Icon(Icons.add_rounded, size: 20, color: scheme.primary)
+            : null;
+
+    return Semantics(
+      button: true,
+      child: Material(
+        color: chip
+            ? (onList ? scheme.primaryContainer : scheme.surfaceContainerHigh)
+            : Colors.transparent,
+        shape: chip ? const StadiumBorder() : null,
+        child: InkWell(
+          customBorder: chip ? const StadiumBorder() : null,
+          onTap: () => _add(cubit, item),
+          child: Container(
+            height: height,
+            padding: EdgeInsets.symmetric(horizontal: chip ? 14 : 16),
+            decoration: chip
+                ? null
+                : BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: scheme.outlineVariant),
+                    ),
+                  ),
+            child: Row(
+              mainAxisSize: chip ? MainAxisSize.min : MainAxisSize.max,
+              children: [
+                if (mark != null) ...[mark, const SizedBox(width: 6)],
+                chip ? Flexible(child: label) : Expanded(child: label),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _finishAdding(ShoppinglistCubit cubit) {
@@ -376,6 +537,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
 
   Widget _buildList(ShoppinglistCubit cubit) {
     final loc = AppLocalizations.of(context)!;
+    final addStyle = context.watch<SettingsCubit>().state.addItemStyle;
 
     return SafeArea(
       // Keeps the bottom field clear of a floating (iOS) navigation bar.
@@ -507,98 +669,75 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                             child: child,
                           );
                         },
-                        child: (state is SearchShoppinglistCubitState ||
-                                _searchFocus.hasFocus)
-                            // Results grow up from the field, best match
-                            // nearest the thumb.
-                            ? CustomScrollView(
-                                primary: true,
-                                reverse: true,
-                                slivers: [
-                                  SliverItemGridList<Item>(
-                                    isSearch: true,
-                                    shoppingListStyle: ShoppingListStyle(
-                                      listStyle: settingsState.listStyle,
-                                      isList: true,
-                                      gridSize: settingsState.gridSize,
+                        // Adding keeps the whole list in view.
+                        child: JustAdded(
+                          names: _justAdded.keys.toSet(),
+                          scrollTo: _scrollTo,
+                          onScrolled: () => _scrollTo = null,
+                          child: NestedScrollView(
+                            headerSliverBuilder:
+                                (context, innerBoxIsScrolled) => [
+                              SliverToBoxAdapter(child: header),
+                            ],
+                            body: RefreshIndicator(
+                              onRefresh: cubit.refresh,
+                              displacement: 0,
+                              child: PageTransitionSwitcher(
+                                transitionBuilder: (
+                                  Widget child,
+                                  Animation<double> animation,
+                                  Animation<double> secondaryAnimation,
+                                ) {
+                                  return SharedAxisTransition(
+                                    animation: animation,
+                                    secondaryAnimation: secondaryAnimation,
+                                    transitionType:
+                                        SharedAxisTransitionType.vertical,
+                                    fillColor: Colors.transparent,
+                                    child: child,
+                                  );
+                                },
+                                child: CustomScrollView(
+                                  key: PageStorageKey<int?>(
+                                      state.selectedShoppinglistId),
+                                  slivers: [
+                                    SliverShopinglistItemView(
+                                      shoppingListStyle: ShoppingListStyle(
+                                        listStyle: settingsState.listStyle,
+                                        isList: true,
+                                        gridSize: settingsState.gridSize,
+                                      ),
+                                      categories: state.categories,
+                                      isLoading: state
+                                          is LoadingShoppinglistCubitState,
+                                      sorting: state.sorting,
+                                      shoppingList: state.selectedShoppinglist,
+                                      onRecentPressed: Nullable(cubit.add),
+                                      onRefresh: cubit.refresh,
                                     ),
-                                    // Before anything is typed, add mode offers
-                                    // the list's bought items.
-                                    items: state is SearchShoppinglistCubitState
-                                        ? state.result
-                                        : state.selectedShoppinglist
-                                                ?.recentItems ??
-                                            const [],
-                                    categories: state.categories,
-                                    shoppingList: state.selectedShoppinglist,
-                                    onRefresh: () => cubit.refresh(),
-                                    selected: (item) =>
-                                        item is ShoppinglistItem,
-                                    isLoading:
-                                        state is LoadingShoppinglistCubitState,
-                                    // Rows already on the list handle their own taps.
-                                    onPressed:
-                                        Nullable((item) => _add(cubit, item)),
-                                  ),
-                                ],
-                              )
-                            : NestedScrollView(
-                                headerSliverBuilder:
-                                    (context, innerBoxIsScrolled) => [
-                                  SliverToBoxAdapter(child: header),
-                                ],
-                                body: RefreshIndicator(
-                                  onRefresh: cubit.refresh,
-                                  displacement: 0,
-                                  child: PageTransitionSwitcher(
-                                    transitionBuilder: (
-                                      Widget child,
-                                      Animation<double> animation,
-                                      Animation<double> secondaryAnimation,
-                                    ) {
-                                      return SharedAxisTransition(
-                                        animation: animation,
-                                        secondaryAnimation: secondaryAnimation,
-                                        transitionType:
-                                            SharedAxisTransitionType.vertical,
-                                        fillColor: Colors.transparent,
-                                        child: child,
-                                      );
-                                    },
-                                    child: CustomScrollView(
-                                      key: PageStorageKey<int?>(
-                                          state.selectedShoppinglistId),
-                                      slivers: [
-                                        SliverShopinglistItemView(
-                                          shoppingListStyle: ShoppingListStyle(
-                                            listStyle: settingsState.listStyle,
-                                            isList: true,
-                                            gridSize: settingsState.gridSize,
-                                          ),
-                                          categories: state.categories,
-                                          isLoading: state
-                                              is LoadingShoppinglistCubitState,
-                                          sorting: state.sorting,
-                                          shoppingList:
-                                              state.selectedShoppinglist,
-                                          onRecentPressed: Nullable(cubit.add),
-                                          onRefresh: cubit.refresh,
-                                        ),
-                                        const SliverSafeArea(
-                                          top: false,
-                                          sliver: SliverToBoxAdapter(
-                                            child: SizedBox.shrink(),
-                                          ),
-                                        ),
-                                      ],
+                                    const SliverSafeArea(
+                                      top: false,
+                                      sliver: SliverToBoxAdapter(
+                                        child: SizedBox.shrink(),
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
                               ),
+                            ),
+                          ),
+                        ),
                       ),
                     );
                   },
                 ),
+                if (addStyle == AddItemStyle.panel)
+                  BlocBuilder<ShoppinglistCubit, ShoppinglistCubitState>(
+                    bloc: cubit,
+                    // Part of the field: a mouse press must not unfocus it first.
+                    builder: (context, state) =>
+                        TextFieldTapRegion(child: _panel(cubit, state)),
+                  ),
                 // Only a cue: taps go through to the row underneath.
                 IgnorePointer(
                   child: Padding(
@@ -609,7 +748,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                           ? const SizedBox.shrink()
                           : _AddedCard(
                               key: ValueKey(_added),
-                              text: loc.itemAdded(_added!),
+                              text: _added!,
                             ),
                     ),
                   ),
@@ -617,6 +756,17 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
               ],
             ),
           ),
+          // Not when the keyboard leaves too little room (landscape).
+          if (addStyle == AddItemStyle.chips &&
+              _searchFocus.hasFocus &&
+              MediaQuery.sizeOf(context).height -
+                      MediaQuery.viewInsetsOf(context).bottom >
+                  320)
+            BlocBuilder<ShoppinglistCubit, ShoppinglistCubitState>(
+              bloc: cubit,
+              builder: (context, state) =>
+                  TextFieldTapRegion(child: _chipZone(cubit, state)),
+            ),
           // The field opens adding; while adding, סיום beside it leaves.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -638,19 +788,23 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                       labelText: Nullable(loc.itemAddToList),
                       large: true,
                       onChanged: cubit.searchLocally,
-                      onSearch: (s) => cubit.search(s),
+                      // A search typed before an add must not come back.
+                      onSearch: (s) => s == searchController.text
+                          ? cubit.search(s)
+                          : Future.value(),
                       onSubmitted: () {
                         final state = cubit.state;
-                        if (state is SearchShoppinglistCubitState) {
+                        if (state is SearchShoppinglistCubitState &&
+                            state.result.isNotEmpty) {
                           // Enter adds the best saved match as before; the new
                           // item row (no id, now first) only when nothing matched.
-                          final first = state.result.firstWhere(
-                            (e) => e.id != null,
-                            orElse: () => state.result.first,
+                          _add(
+                            cubit,
+                            state.result.firstWhere(
+                              (e) => e.id != null,
+                              orElse: () => state.result.first,
+                            ),
                           );
-                          if (first is! ShoppinglistItem) {
-                            _add(cubit, first, stayInSearch: false);
-                          }
                         } else {
                           cubit.search(searchController.text);
                         }

@@ -4,6 +4,13 @@ enum GridSize {
   large,
 }
 
+/// How suggestions show while adding items: a fixed row of chips with the
+/// list still in view, or a fixed panel that floats over the list.
+enum AddItemStyle {
+  chips,
+  panel,
+}
+
 enum ListStyle {
   minimalist,
   cards,

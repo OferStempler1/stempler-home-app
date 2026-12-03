@@ -20,6 +20,8 @@ class SettingsCubit extends Cubit<SettingsState> {
         PreferenceStorage.getInstance().readBool(key: 'dynamicAccentColor');
     final gridSize = PreferenceStorage.getInstance().readInt(key: 'gridSize');
     final listStyle = PreferenceStorage.getInstance().readInt(key: 'listStyle');
+    final addItemStyle =
+        PreferenceStorage.getInstance().readInt(key: 'addItemStyle');
     final recentItemsCount =
         PreferenceStorage.getInstance().readInt(key: 'recentItemsCount');
     final accentColor =
@@ -52,6 +54,9 @@ class SettingsCubit extends Cubit<SettingsState> {
       listStyle: (await listStyle) != null
           ? ListStyle.values[(await listStyle)!]
           : ListStyle.cards,
+      addItemStyle:
+          AddItemStyle.values.elementAtOrNull(await addItemStyle ?? 0) ??
+              AddItemStyle.chips,
       recentItemsCount: await recentItemsCount ?? 9,
       accentColor:
           (await accentColor) != null ? Color((await accentColor)!) : null,
@@ -87,6 +92,12 @@ class SettingsCubit extends Cubit<SettingsState> {
     emit(state.copyWith(listStyle: listStyle));
   }
 
+  void setAddItemStyle(AddItemStyle addItemStyle) {
+    PreferenceStorage.getInstance()
+        .writeInt(key: 'addItemStyle', value: addItemStyle.index);
+    emit(state.copyWith(addItemStyle: addItemStyle));
+  }
+
   void setRecentItemsCount(int recentItemsCount) {
     if (recentItemsCount >= 0) {
       PreferenceStorage.getInstance()
@@ -105,7 +116,6 @@ class SettingsCubit extends Cubit<SettingsState> {
     }
     emit(state.copyWith(accentColor: Nullable(accentColor)));
   }
-
 
   void setRecentItemsCategorize(bool recentItemsCategorize) {
     PreferenceStorage.getInstance().writeBool(
@@ -221,6 +231,7 @@ class SettingsState extends Equatable {
   final int recentItemsCount;
   final GridSize gridSize;
   final ListStyle listStyle;
+  final AddItemStyle addItemStyle;
   final Color? accentColor;
   final bool recentItemsCategorize;
   final bool restoreLastShoppingList;
@@ -233,6 +244,7 @@ class SettingsState extends Equatable {
     this.dynamicAccentColor = false,
     this.gridSize = GridSize.normal,
     this.listStyle = ListStyle.cards,
+    this.addItemStyle = AddItemStyle.chips,
     this.recentItemsCount = 9,
     this.accentColor,
     this.recentItemsCategorize = false,
@@ -247,6 +259,7 @@ class SettingsState extends Equatable {
     bool? dynamicAccentColor,
     GridSize? gridSize,
     ListStyle? listStyle,
+    AddItemStyle? addItemStyle,
     int? recentItemsCount,
     Nullable<Color>? accentColor,
     bool? recentItemsCategorize,
@@ -260,6 +273,7 @@ class SettingsState extends Equatable {
         dynamicAccentColor: dynamicAccentColor ?? this.dynamicAccentColor,
         gridSize: gridSize ?? this.gridSize,
         listStyle: listStyle ?? this.listStyle,
+        addItemStyle: addItemStyle ?? this.addItemStyle,
         recentItemsCount: recentItemsCount ?? this.recentItemsCount,
         accentColor: (accentColor ?? Nullable(this.accentColor)).value,
         recentItemsCategorize:
@@ -279,6 +293,7 @@ class SettingsState extends Equatable {
         dynamicAccentColor,
         gridSize,
         listStyle,
+        addItemStyle,
         recentItemsCount,
         accentColor,
         recentItemsCategorize,
