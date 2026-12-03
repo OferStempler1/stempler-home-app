@@ -52,8 +52,10 @@ class ShoppingList extends Model {
       updatedAt: map['updated_at'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['updated_at'], isUtc: true)
           : null,
-      updatedBy:
-          map['updated_by'] != null ? User.fromJson(map['updated_by']) : null,
+      // Older servers send a bare user id here; only a user object counts.
+      updatedBy: map['updated_by'] is Map<String, dynamic>
+          ? User.fromJson(map['updated_by'])
+          : null,
     );
   }
 

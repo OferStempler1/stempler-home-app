@@ -36,5 +36,17 @@ void main() {
     expect(cached.updatedBy!.id, 7);
 
     expect(const ShoppingList(name: 'b').lastChange, null);
+
+    // Servers before the user object send an int: ignored, not a crash.
+    final legacy = ShoppingList.fromJson({
+      'id': 1,
+      'name': 'a',
+      'items': [item(1, 1000)..['updated_by'] = 2],
+      'updated_at': 5000,
+      'updated_by': 2,
+    });
+    expect(legacy.updatedBy, null);
+    expect(legacy.items.single.updatedBy, null);
+    expect(legacy.lastChange!.at.millisecondsSinceEpoch, 5000);
   });
 }

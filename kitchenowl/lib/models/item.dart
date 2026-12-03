@@ -190,8 +190,10 @@ class ShoppinglistItem extends ItemWithDescription {
               .toLocal()
           : null,
       createdById: map['created_by'],
-      updatedBy:
-          map['updated_by'] != null ? User.fromJson(map['updated_by']) : null,
+      // Older servers send a bare user id here; only a user object counts.
+      updatedBy: map['updated_by'] is Map<String, dynamic>
+          ? User.fromJson(map['updated_by'])
+          : null,
     );
   }
 
