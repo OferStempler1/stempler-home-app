@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
+import 'package:kitchenowl/helpers/text_direction.dart';
 import 'package:kitchenowl/cubits/expense_category_add_update_cubit.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/kitchenowl.dart';
@@ -91,13 +92,17 @@ class _AddExpenseCategoryPageState extends State<AddExpenseCategoryPage> {
                     ),
                     Padding(
                       padding: const EdgeInsets.all(16),
-                      child: TextField(
-                        controller: nameController,
-                        onChanged: (s) => cubit.setName(s),
-                        textInputAction: TextInputAction.next,
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)!.name,
+                      child: ValueListenableBuilder(
+                        valueListenable: nameController,
+                        builder: (context, value, _) => TextField(
+                          textDirection: textDirectionOf(value.text),
+                          controller: nameController,
+                          onChanged: (s) => cubit.setName(s),
+                          textInputAction: TextInputAction.next,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)!.name,
+                          ),
                         ),
                       ),
                     ),

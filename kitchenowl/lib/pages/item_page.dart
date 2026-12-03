@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:kitchenowl/helpers/text_direction.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/household_cubit.dart';
 import 'package:kitchenowl/cubits/item_edit_cubit.dart';
@@ -110,31 +111,35 @@ class _ItemPageState<T extends Item> extends State<ItemPage<T>> {
                     SliverPadding(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                       sliver: SliverToBoxAdapter(
-                        child: TextField(
-                          autofocus: true,
-                          controller: descController,
-                          onChanged: (s) => cubit.setDescription(s),
-                          textCapitalization: TextCapitalization.sentences,
-                          decoration: InputDecoration(
-                            border: const OutlineInputBorder(
-                              borderRadius:
-                                  BorderRadius.all(Radius.circular(14)),
+                        child: ValueListenableBuilder(
+                          valueListenable: descController,
+                          builder: (context, value, _) => TextField(
+                            textDirection: textDirectionOf(value.text),
+                            autofocus: true,
+                            controller: descController,
+                            onChanged: (s) => cubit.setDescription(s),
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: InputDecoration(
+                              border: const OutlineInputBorder(
+                                borderRadius:
+                                    BorderRadius.all(Radius.circular(14)),
+                              ),
+                              labelText:
+                                  AppLocalizations.of(context)!.description,
+                              // suffix: IconButton(
+                              //   onPressed: () {
+                              //     if (descController.text.isNotEmpty) {
+                              //       cubit.setDescription('');
+                              //       descController.clear();
+                              //     }
+                              //     FocusScope.of(context).unfocus();
+                              //   },
+                              //   icon: Icon(
+                              //     Icons.close,
+                              //     color: Colors.grey,
+                              //   ),
+                              // ),
                             ),
-                            labelText:
-                                AppLocalizations.of(context)!.description,
-                            // suffix: IconButton(
-                            //   onPressed: () {
-                            //     if (descController.text.isNotEmpty) {
-                            //       cubit.setDescription('');
-                            //       descController.clear();
-                            //     }
-                            //     FocusScope.of(context).unfocus();
-                            //   },
-                            //   icon: Icon(
-                            //     Icons.close,
-                            //     color: Colors.grey,
-                            //   ),
-                            // ),
                           ),
                         ),
                       ),

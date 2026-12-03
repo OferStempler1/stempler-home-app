@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kitchenowl/helpers/text_direction.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/household_cubit.dart';
 import 'package:kitchenowl/cubits/recipe_add_update_cubit.dart';
@@ -222,14 +223,19 @@ class _AddUpdateRecipePageState extends State<AddUpdateRecipePage> {
                             ),
                             Padding(
                               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                              child: TextField(
-                                controller: nameController,
-                                onChanged: cubit.setName,
-                                textInputAction: TextInputAction.next,
-                                textCapitalization:
-                                    TextCapitalization.sentences,
-                                decoration: InputDecoration(
-                                  labelText: AppLocalizations.of(context)!.name,
+                              child: ValueListenableBuilder(
+                                valueListenable: nameController,
+                                builder: (context, value, _) => TextField(
+                                  textDirection: textDirectionOf(value.text),
+                                  controller: nameController,
+                                  onChanged: cubit.setName,
+                                  textInputAction: TextInputAction.next,
+                                  textCapitalization:
+                                      TextCapitalization.sentences,
+                                  decoration: InputDecoration(
+                                    labelText:
+                                        AppLocalizations.of(context)!.name,
+                                  ),
                                 ),
                               ),
                             ),
@@ -514,21 +520,25 @@ class _AddUpdateRecipePageState extends State<AddUpdateRecipePage> {
                               child: Padding(
                                 padding:
                                     const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                                child: TextField(
-                                  controller: descController,
-                                  onChanged: cubit.setDescription,
-                                  textCapitalization:
-                                      TextCapitalization.sentences,
-                                  maxLines: null,
-                                  decoration: InputDecoration(
-                                    border: const OutlineInputBorder(
-                                      borderRadius:
-                                          BorderRadius.all(Radius.circular(14)),
+                                child: ValueListenableBuilder(
+                                  valueListenable: descController,
+                                  builder: (context, value, _) => TextField(
+                                    textDirection: textDirectionOf(value.text),
+                                    controller: descController,
+                                    onChanged: cubit.setDescription,
+                                    textCapitalization:
+                                        TextCapitalization.sentences,
+                                    maxLines: null,
+                                    decoration: InputDecoration(
+                                      border: const OutlineInputBorder(
+                                        borderRadius: BorderRadius.all(
+                                            Radius.circular(14)),
+                                      ),
+                                      labelText: AppLocalizations.of(context)!
+                                          .description,
+                                      hintText: AppLocalizations.of(context)!
+                                          .writeMarkdownHere,
                                     ),
-                                    labelText: AppLocalizations.of(context)!
-                                        .description,
-                                    hintText: AppLocalizations.of(context)!
-                                        .writeMarkdownHere,
                                   ),
                                 ),
                               ),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_add_cubit.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
+import 'package:kitchenowl/helpers/text_direction.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/member.dart';
@@ -66,22 +67,29 @@ class _HouseholdAddPageState extends State<HouseholdAddPage> {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    child: TextFormField(
-                      onChanged: (s) => cubit.setName(s),
-                      textInputAction: TextInputAction.next,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: InputDecoration(
-                        labelText: AppLocalizations.of(context)!.name,
+                    child: BlocBuilder<HouseholdAddCubit, HouseholdAddState>(
+                      bloc: cubit,
+                      buildWhen: (previous, current) =>
+                          textDirectionOf(previous.name) !=
+                          textDirectionOf(current.name),
+                      builder: (context, state) => TextFormField(
+                        textDirection: textDirectionOf(state.name),
+                        onChanged: (s) => cubit.setName(s),
+                        textInputAction: TextInputAction.next,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context)!.name,
+                        ),
+                        autovalidateMode: AutovalidateMode.always,
+                        validator: (value) {
+                          if (value != null && value.trim().isEmpty) {
+                            return AppLocalizations.of(context)!
+                                .fieldCannotBeEmpty(
+                                    AppLocalizations.of(context)!.name);
+                          }
+                          return null;
+                        },
                       ),
-                      autovalidateMode: AutovalidateMode.always,
-                      validator: (value) {
-                        if (value != null && value.trim().isEmpty) {
-                          return AppLocalizations.of(context)!
-                              .fieldCannotBeEmpty(
-                                  AppLocalizations.of(context)!.name);
-                        }
-                        return null;
-                      },
                     ),
                   ),
                 ]),

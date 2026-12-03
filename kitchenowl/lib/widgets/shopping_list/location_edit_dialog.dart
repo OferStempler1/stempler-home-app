@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:kitchenowl/helpers/text_direction.dart';
 import 'package:kitchenowl/helpers/url_launcher.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
@@ -115,13 +116,17 @@ class _LocationEditDialogState extends State<LocationEditDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
-                controller: nameController,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: AppLocalizations.of(context)!
-                      .shoppingListLocationNameHint,
-                  prefixIcon: const Icon(Icons.storefront_rounded),
+              ValueListenableBuilder(
+                valueListenable: nameController,
+                builder: (context, value, _) => TextField(
+                  textDirection: textDirectionOf(value.text),
+                  controller: nameController,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context)!
+                        .shoppingListLocationNameHint,
+                    prefixIcon: const Icon(Icons.storefront_rounded),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),

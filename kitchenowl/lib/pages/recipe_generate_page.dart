@@ -1,3 +1,4 @@
+import 'package:kitchenowl/helpers/text_direction.dart';
 import 'package:kitchenowl/helpers/recipe_item_markdown_extension.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/widgets/recipe_markdown_body.dart';
@@ -154,17 +155,21 @@ class _RecipeGeneratePageState extends State<RecipeGeneratePage> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: TextField(
-                            controller: controller,
-                            focusNode: focusNode,
-                            decoration: InputDecoration(
-                              hintText: AppLocalizations.of(context)!
-                                  .recipeGenerateHint,
+                          child: ValueListenableBuilder(
+                            valueListenable: controller,
+                            builder: (context, value, _) => TextField(
+                              textDirection: textDirectionOf(value.text),
+                              controller: controller,
+                              focusNode: focusNode,
+                              decoration: InputDecoration(
+                                hintText: AppLocalizations.of(context)!
+                                    .recipeGenerateHint,
+                              ),
+                              minLines: 1,
+                              maxLines: 5,
+                              textInputAction: TextInputAction.send,
+                              onSubmitted: (_) => _send(),
                             ),
-                            minLines: 1,
-                            maxLines: 5,
-                            textInputAction: TextInputAction.send,
-                            onSubmitted: (_) => _send(),
                           ),
                         ),
                         state.loading

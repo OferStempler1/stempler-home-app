@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:kitchenowl/helpers/text_direction.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/expense_add_update_cubit.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
@@ -167,30 +168,40 @@ class _AddUpdateExpensePageState extends State<AddUpdateExpensePage> {
                         },
                         fieldViewBuilder: (context, textEditingController,
                                 focusNode, onFieldSubmitted) =>
-                            TextField(
-                          controller: textEditingController,
-                          focusNode: focusNode,
-                          onChanged: cubit.setName,
-                          textInputAction: TextInputAction.next,
-                          textCapitalization: TextCapitalization.sentences,
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)!.name,
+                            ValueListenableBuilder(
+                          valueListenable: textEditingController,
+                          builder: (context, value, _) => TextField(
+                            textDirection: textDirectionOf(value.text),
+                            controller: textEditingController,
+                            focusNode: focusNode,
+                            onChanged: cubit.setName,
+                            textInputAction: TextInputAction.next,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(context)!.name,
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(height: 16),
-                      TextField(
-                        onChanged: cubit.setDescription,
-                        textCapitalization: TextCapitalization.sentences,
-                        controller: descriptionController,
-                        maxLines: null,
-                        decoration: InputDecoration(
-                          border: const OutlineInputBorder(
-                            borderRadius: BorderRadius.all(Radius.circular(14)),
+                      ValueListenableBuilder(
+                        valueListenable: descriptionController,
+                        builder: (context, value, _) => TextField(
+                          textDirection: textDirectionOf(value.text),
+                          onChanged: cubit.setDescription,
+                          textCapitalization: TextCapitalization.sentences,
+                          controller: descriptionController,
+                          maxLines: null,
+                          decoration: InputDecoration(
+                            border: const OutlineInputBorder(
+                              borderRadius:
+                                  BorderRadius.all(Radius.circular(14)),
+                            ),
+                            labelText:
+                                AppLocalizations.of(context)!.description,
+                            hintText:
+                                AppLocalizations.of(context)!.writeMarkdownHere,
                           ),
-                          labelText: AppLocalizations.of(context)!.description,
-                          hintText:
-                              AppLocalizations.of(context)!.writeMarkdownHere,
                         ),
                       ),
                       const SizedBox(height: 16),

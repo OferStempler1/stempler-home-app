@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kitchenowl/helpers/text_direction.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
 import 'package:kitchenowl/helpers/debouncer.dart';
 import 'package:kitchenowl/kitchenowl.dart';
@@ -88,29 +89,33 @@ class _HouseholdUpdatePageState extends State<HouseholdUpdatePage> {
                         ),
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: TextFormField(
-                            controller: nameController,
-                            autovalidateMode:
-                                AutovalidateMode.onUserInteraction,
-                            onChanged: (value) => _debouncer.run(
-                              () => cubit.setName(value),
-                            ),
-                            onFieldSubmitted: (value) {
-                              _debouncer.cancel();
-                              cubit.setName(value);
-                            },
-                            validator: (value) {
-                              if (value != null && value.trim().isEmpty) {
-                                return AppLocalizations.of(context)!
-                                    .fieldCannotBeEmpty(
-                                        AppLocalizations.of(context)!.name);
-                              }
-                              return null;
-                            },
-                            textInputAction: TextInputAction.next,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: InputDecoration(
-                              labelText: AppLocalizations.of(context)!.name,
+                          child: ValueListenableBuilder(
+                            valueListenable: nameController,
+                            builder: (context, value, _) => TextFormField(
+                              textDirection: textDirectionOf(value.text),
+                              controller: nameController,
+                              autovalidateMode:
+                                  AutovalidateMode.onUserInteraction,
+                              onChanged: (value) => _debouncer.run(
+                                () => cubit.setName(value),
+                              ),
+                              onFieldSubmitted: (value) {
+                                _debouncer.cancel();
+                                cubit.setName(value);
+                              },
+                              validator: (value) {
+                                if (value != null && value.trim().isEmpty) {
+                                  return AppLocalizations.of(context)!
+                                      .fieldCannotBeEmpty(
+                                          AppLocalizations.of(context)!.name);
+                                }
+                                return null;
+                              },
+                              textInputAction: TextInputAction.next,
+                              textCapitalization: TextCapitalization.sentences,
+                              decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context)!.name,
+                              ),
                             ),
                           ),
                         ),
@@ -131,24 +136,28 @@ class _HouseholdUpdatePageState extends State<HouseholdUpdatePage> {
                         ),
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: TextField(
-                            controller: descriptionController,
-                            onChanged: (value) => _debouncer.run(
-                              () => cubit.setDescription(value),
-                            ),
-                            onSubmitted: (value) {
-                              _debouncer.cancel();
-                              cubit.setDescription(value);
-                            },
-                            maxLines: null,
-                            textInputAction: TextInputAction.next,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: InputDecoration(
-                              border: const OutlineInputBorder(
-                                borderRadius:
-                                    BorderRadius.all(Radius.circular(14)),
+                          child: ValueListenableBuilder(
+                            valueListenable: descriptionController,
+                            builder: (context, value, _) => TextField(
+                              textDirection: textDirectionOf(value.text),
+                              controller: descriptionController,
+                              onChanged: (value) => _debouncer.run(
+                                () => cubit.setDescription(value),
                               ),
-                              labelText: AppLocalizations.of(context)!.about,
+                              onSubmitted: (value) {
+                                _debouncer.cancel();
+                                cubit.setDescription(value);
+                              },
+                              maxLines: null,
+                              textInputAction: TextInputAction.next,
+                              textCapitalization: TextCapitalization.sentences,
+                              decoration: InputDecoration(
+                                border: const OutlineInputBorder(
+                                  borderRadius:
+                                      BorderRadius.all(Radius.circular(14)),
+                                ),
+                                labelText: AppLocalizations.of(context)!.about,
+                              ),
                             ),
                           ),
                         ),

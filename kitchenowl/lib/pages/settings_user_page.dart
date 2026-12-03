@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kitchenowl/helpers/text_direction.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/server_info_cubit.dart';
@@ -175,14 +176,18 @@ class _SettingsUserPageState extends State<SettingsUserPage> {
                         ),
                       ),
                     ),
-                    TextField(
-                      controller: nameController,
-                      textInputAction: TextInputAction.done,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: InputDecoration(
-                        labelText: AppLocalizations.of(context)!.name,
+                    ValueListenableBuilder(
+                      valueListenable: nameController,
+                      builder: (context, value, _) => TextField(
+                        textDirection: textDirectionOf(value.text),
+                        controller: nameController,
+                        textInputAction: TextInputAction.done,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context)!.name,
+                        ),
+                        onChanged: cubit.setName,
                       ),
-                      onChanged: cubit.setName,
                     ),
                     if (cubit.userId == null && App.isDefaultServer) ...[
                       const SizedBox(height: 8),

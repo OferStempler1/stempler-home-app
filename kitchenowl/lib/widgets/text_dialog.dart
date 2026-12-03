@@ -1,3 +1,4 @@
+import 'package:kitchenowl/helpers/text_direction.dart';
 import 'package:kitchenowl/widgets/kitchenowl_alert_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -55,22 +56,26 @@ class _TextDialogState extends State<TextDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
-              controller: controller,
-              autofocus: true,
-              onChanged: (value) {
-                if (widget.isInputValid != null) {
-                  setState(() {
-                    validText = widget.isInputValid!(value);
-                  });
-                }
-              },
-              onSubmitted: (t) {
-                if (validText) Navigator.of(context).pop(t);
-              },
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(hintText: widget.hintText),
-              keyboardType: widget.textInputType,
+            ValueListenableBuilder(
+              valueListenable: controller,
+              builder: (context, value, _) => TextField(
+                textDirection: textDirectionOf(value.text),
+                controller: controller,
+                autofocus: true,
+                onChanged: (value) {
+                  if (widget.isInputValid != null) {
+                    setState(() {
+                      validText = widget.isInputValid!(value);
+                    });
+                  }
+                },
+                onSubmitted: (t) {
+                  if (validText) Navigator.of(context).pop(t);
+                },
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(hintText: widget.hintText),
+                keyboardType: widget.textInputType,
+              ),
             ),
           ],
         ),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kitchenowl/helpers/debouncer.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/helpers/responsive.dart';
+import 'package:kitchenowl/helpers/text_direction.dart';
 
 class SearchTextField extends StatefulWidget {
   final TextEditingController controller;
@@ -104,6 +105,7 @@ class _SearchTextFieldState extends State<SearchTextField> {
           controller: widget.controller,
           focusNode: focusNode,
           onChanged: _onChanged,
+          textDirection: textDirectionOf(widget.controller.text),
           textInputAction: widget.textInputAction ?? TextInputAction.done,
           textCapitalization: TextCapitalization.sentences,
           onEditingComplete: widget.clearOnSubmit
