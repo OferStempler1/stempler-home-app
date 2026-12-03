@@ -877,5 +877,9 @@
   "recipeCookedTimes": "{count, plural, =1{פעם אחת} other{{count} פעמים}}",
   "recipeNeverCooked": "עוד לא בושל",
   "recipeCookedLogged": "נרשם שבישלתם היום",
-  "daysAgo": "לפני {count} ימים"
+  "daysAgo": "לפני {count} ימים",
+  "recipePhotos": "התמונות שלנו",
+  "recipePhotoAdd": "הוספת תמונה",
+  "recipePhotoDelete": "למחוק את התמונה?",
+  "recipePhotoLimit": "אפשר עד {count} תמונות למתכון"
 }

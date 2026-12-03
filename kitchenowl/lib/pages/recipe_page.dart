@@ -8,6 +8,7 @@ import 'package:kitchenowl/helpers/recipe_yields.dart';
 import 'package:kitchenowl/router.dart';
 import 'package:kitchenowl/widgets/recipe/add_ingredients_sheet.dart';
 import 'package:kitchenowl/widgets/recipe/recipe_family.dart';
+import 'package:kitchenowl/widgets/recipe/recipe_photos.dart';
 import 'package:kitchenowl/widgets/recipe/yields_stepper.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
@@ -209,6 +210,13 @@ class _RecipePageState extends State<RecipePage> {
                       if (state.recipe.prepTime + state.recipe.cookTime > 0)
                         const SizedBox(height: 16),
                       if (state.isOwningHousehold) const RecipeFamily(),
+                      if (state.household != null && state.recipe.id != null)
+                        RecipePhotos(
+                          key: ValueKey(state.recipe.id),
+                          recipe: state.recipe,
+                          household: state.household!,
+                          me: BlocProvider.of<AuthCubit>(context).getUser(),
+                        ),
                     ],
                   ),
                 ),

@@ -1097,5 +1097,10 @@
   "recipeNeverCooked": "Not cooked yet",
   "recipeCookedLogged": "Logged as cooked today",
   "daysAgo": "{count} days ago",
-  "@daysAgo": {"placeholders": {"count": {"type": "int", "example": "3"}}}
+  "@daysAgo": {"placeholders": {"count": {"type": "int", "example": "3"}}},
+  "recipePhotos": "Our photos",
+  "recipePhotoAdd": "Add a photo",
+  "recipePhotoDelete": "Delete this photo?",
+  "recipePhotoLimit": "Up to {count} photos per recipe",
+  "@recipePhotoLimit": {"placeholders": {"count": {"type": "int", "example": "50"}}}
 }

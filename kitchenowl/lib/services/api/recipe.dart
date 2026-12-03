@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:kitchenowl/models/recipe_photo.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/recipe_filter.dart';
@@ -94,6 +95,44 @@ extension RecipeApi on ApiService {
       (body['cooked_count'] ?? 0) as int,
       last == null ? null : DateTime.fromMillisecondsSinceEpoch(last),
     );
+  }
+
+  /// R21: the household's own photos of a recipe, newest first.
+  Future<List<RecipePhoto>?> getRecipePhotos(Recipe recipe) async {
+    final res = await get(
+      '$baseRoute/${recipe.id}/photos',
+      queryParameters: {'page': '0', 'limit': '50'},
+    );
+    if (res.statusCode != 200) return null;
+
+    return List.from(jsonDecode(res.body))
+        .map((e) => RecipePhoto.fromJson(e))
+        .toList();
+  }
+
+  /// R22: adds an uploaded file; a re-send returns the same entry.
+  Future<RecipePhoto?> addRecipePhoto(
+    Recipe recipe,
+    String photo,
+    int? householdId,
+  ) async {
+    final res = await post(
+      '$baseRoute/${recipe.id}/photos',
+      jsonEncode({
+        'photo': photo,
+        if (householdId != null) 'household_id': householdId,
+      }),
+    );
+    if (res.statusCode != 200) return null;
+
+    return RecipePhoto.fromJson(jsonDecode(res.body));
+  }
+
+  /// R23: the uploader or an admin. True also when it was already gone (404).
+  Future<bool> deleteRecipePhoto(Recipe recipe, RecipePhoto photo) async {
+    final res = await delete('$baseRoute/${recipe.id}/photos/${photo.id}');
+
+    return res.statusCode == 200 || res.statusCode == 404;
   }
 
   Future<List<Recipe>?> getRecipesFiltered(
