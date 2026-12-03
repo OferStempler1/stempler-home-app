@@ -24,10 +24,6 @@ class SettingsCubit extends Cubit<SettingsState> {
         PreferenceStorage.getInstance().readInt(key: 'recentItemsCount');
     final accentColor =
         PreferenceStorage.getInstance().readInt(key: 'accentColor');
-    final shoppingListListView =
-        PreferenceStorage.getInstance().readBool(key: 'shoppingListListView');
-    final shoppingListTapToRemove = PreferenceStorage.getInstance()
-        .readBool(key: 'shoppingListTapToRemove');
     final recentItemsCategorize =
         PreferenceStorage.getInstance().readBool(key: 'recentItemsCategorize');
     final restoreLastShoppingList = PreferenceStorage.getInstance()
@@ -59,8 +55,6 @@ class SettingsCubit extends Cubit<SettingsState> {
       recentItemsCount: await recentItemsCount ?? 9,
       accentColor:
           (await accentColor) != null ? Color((await accentColor)!) : null,
-      shoppingListListView: await shoppingListListView ?? false,
-      shoppingListTapToRemove: await shoppingListTapToRemove ?? true,
       recentItemsCategorize: await recentItemsCategorize ?? false,
       restoreLastShoppingList: await restoreLastShoppingList ?? false,
       shoppingListKeepAwake: await shoppingListKeepAwake ?? false,
@@ -112,19 +106,6 @@ class SettingsCubit extends Cubit<SettingsState> {
     emit(state.copyWith(accentColor: Nullable(accentColor)));
   }
 
-  void setShoppingListListView(bool shoppingListListView) {
-    PreferenceStorage.getInstance()
-        .writeBool(key: 'shoppingListListView', value: shoppingListListView);
-    emit(state.copyWith(shoppingListListView: shoppingListListView));
-  }
-
-  void setShoppingListTapToRemove(bool shoppingListTapToRemove) {
-    PreferenceStorage.getInstance().writeBool(
-      key: 'shoppingListTapToRemove',
-      value: shoppingListTapToRemove,
-    );
-    emit(state.copyWith(shoppingListTapToRemove: shoppingListTapToRemove));
-  }
 
   void setRecentItemsCategorize(bool recentItemsCategorize) {
     PreferenceStorage.getInstance().writeBool(
@@ -241,8 +222,6 @@ class SettingsState extends Equatable {
   final GridSize gridSize;
   final ListStyle listStyle;
   final Color? accentColor;
-  final bool shoppingListListView;
-  final bool shoppingListTapToRemove;
   final bool recentItemsCategorize;
   final bool restoreLastShoppingList;
   final bool shoppingListKeepAwake;
@@ -256,8 +235,6 @@ class SettingsState extends Equatable {
     this.listStyle = ListStyle.cards,
     this.recentItemsCount = 9,
     this.accentColor,
-    this.shoppingListListView = false,
-    this.shoppingListTapToRemove = true,
     this.recentItemsCategorize = false,
     this.restoreLastShoppingList = false,
     this.shoppingListKeepAwake = false,
@@ -272,8 +249,6 @@ class SettingsState extends Equatable {
     ListStyle? listStyle,
     int? recentItemsCount,
     Nullable<Color>? accentColor,
-    bool? shoppingListListView,
-    bool? shoppingListTapToRemove,
     bool? recentItemsCategorize,
     bool? restoreLastShoppingList,
     bool? shoppingListKeepAwake,
@@ -287,9 +262,6 @@ class SettingsState extends Equatable {
         listStyle: listStyle ?? this.listStyle,
         recentItemsCount: recentItemsCount ?? this.recentItemsCount,
         accentColor: (accentColor ?? Nullable(this.accentColor)).value,
-        shoppingListListView: shoppingListListView ?? this.shoppingListListView,
-        shoppingListTapToRemove:
-            shoppingListTapToRemove ?? this.shoppingListTapToRemove,
         recentItemsCategorize:
             recentItemsCategorize ?? this.recentItemsCategorize,
         restoreLastShoppingList:
@@ -309,8 +281,6 @@ class SettingsState extends Equatable {
         listStyle,
         recentItemsCount,
         accentColor,
-        shoppingListListView,
-        shoppingListTapToRemove,
         recentItemsCategorize,
         restoreLastShoppingList,
         shoppingListKeepAwake,

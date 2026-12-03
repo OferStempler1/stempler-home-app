@@ -94,7 +94,7 @@ class _SelectableButtonListTileState extends State<SelectableButtonListTile> {
         onTap: widget.onPressed,
         onLongPress: widget.onLongPressed,
         contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 8),
-        trailing: (widget.extraOption != null && mouseHover)
+        trailing: widget.extraOption != null
             ? widget.extraOption
             : (widget.onLongPressed != null && mouseHover)
                 ? IconButton(

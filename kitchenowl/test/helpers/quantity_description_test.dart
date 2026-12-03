@@ -36,4 +36,13 @@ void main() {
     expect(parseFlags("x#חשוב").important, false);
     expect(withFlags(""), "");
   });
+
+  test("Stepping a description keeps unit, note and flags", () {
+    expect(stepDescription("", 1), "1");
+    expect(stepDescription("2 ק״ג, טרי #חשוב", 1), "3 ק״ג, טרי #חשוב");
+    expect(stepDescription("1 ק״ג #לא_היה", -1), "#לא_היה");
+    expect(stepDescription("טרי", 1), "1, טרי");
+    expect(isDeleted("2 ק״ג #נמחק"), true);
+    expect(isDeleted("#נמחקים"), false);
+  });
 }

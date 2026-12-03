@@ -400,8 +400,6 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                 }
                 return BlocBuilder<SettingsCubit, SettingsState>(
                   buildWhen: (previous, current) =>
-                      previous.shoppingListListView !=
-                          current.shoppingListListView ||
                       previous.listStyle != current.listStyle ||
                       previous.gridSize != current.gridSize,
                   builder: (context, settingsState) => PageTransitionSwitcher(
@@ -427,32 +425,18 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                                 SliverItemGridList(
                                   shoppingListStyle: ShoppingListStyle(
                                     listStyle: settingsState.listStyle,
-                                    isList: settingsState.shoppingListListView,
+                                    isList: true,
                                     gridSize: settingsState.gridSize,
                                   ),
                                   items: state.result,
                                   categories: state.categories,
                                   shoppingList: state.selectedShoppinglist,
                                   onRefresh: () => cubit.refresh(),
-                                  selected: (item) =>
-                                      item is ShoppinglistItem &&
-                                      (App.settings.shoppingListTapToRemove ||
-                                          !state.selectedListItems
-                                              .contains(item)),
+                                  selected: (item) => item is ShoppinglistItem,
                                   isLoading:
                                       state is LoadingShoppinglistCubitState,
-                                  onPressed: Nullable((Item item) {
-                                    if (item is ShoppinglistItem) {
-                                      if (App
-                                          .settings.shoppingListTapToRemove) {
-                                        cubit.remove(item);
-                                      } else {
-                                        cubit.selectItem(item);
-                                      }
-                                    } else {
-                                      cubit.add(item);
-                                    }
-                                  }),
+                                  // Rows already on the list handle their own taps.
+                                  onPressed: Nullable(cubit.add),
                                 ),
                                 const SliverSafeArea(
                                   top: false,
@@ -493,29 +477,14 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                                     SliverShopinglistItemView(
                                       shoppingListStyle: ShoppingListStyle(
                                         listStyle: settingsState.listStyle,
-                                        isList:
-                                            settingsState.shoppingListListView,
+                                        isList: true,
                                         gridSize: settingsState.gridSize,
                                       ),
                                       categories: state.categories,
                                       isLoading: state
                                           is LoadingShoppinglistCubitState,
-                                      selectedListItems:
-                                          state.selectedListItems,
                                       sorting: state.sorting,
                                       shoppingList: state.selectedShoppinglist,
-                                      onPressed: Nullable((Item item) {
-                                        if (item is ShoppinglistItem) {
-                                          if (App.settings
-                                              .shoppingListTapToRemove) {
-                                            cubit.remove(item);
-                                          } else {
-                                            cubit.selectItem(item);
-                                          }
-                                        } else {
-                                          cubit.add(item);
-                                        }
-                                      }),
                                       onRecentPressed: Nullable(cubit.add),
                                       onRefresh: cubit.refresh,
                                     ),

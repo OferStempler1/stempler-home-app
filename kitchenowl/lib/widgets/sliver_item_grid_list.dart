@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/cubits/household_cubit.dart';
+import 'package:kitchenowl/cubits/shoppinglist_cubit.dart';
+import 'package:kitchenowl/models/household.dart';
+import 'package:kitchenowl/widgets/shopping_list/quantity_stepper.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/helpers/build_context_extension.dart';
 import 'package:kitchenowl/helpers/url_launcher.dart';
@@ -57,22 +60,7 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
               key: ValueKey(i),
               gridStyle: !shoppingListStyle.isList,
             )
-          : ShoppingItemWidget<T>(
-              key: ObjectKey(items[i]),
-              item: items[i],
-              selected: selected?.call(items[i]) ?? false,
-              gridStyle: !shoppingListStyle.isList,
-              listStyle: shoppingListStyle.listStyle,
-              onPressed:
-                  (onPressed ?? Nullable((item) => openMenu(context, item)))
-                      .value,
-              raised: shoppingListStyle.allRaised,
-              struckThrough: shoppingListStyle.struckThrough,
-              onLongPressed:
-                  (onLongPressed ?? Nullable((item) => openMenu(context, item)))
-                      .value,
-              extraOption: extraOption?.call(items[i]),
-            ),
+          : _buildItem(context, items[i]),
     );
 
     return SliverPadding(
@@ -92,6 +80,100 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
             )
           : SliverList(delegate: delegate),
     );
+  }
+
+  Widget _buildItem(BuildContext context, T item) {
+    final cubit = context.readOrNull<ShoppinglistCubit>();
+    final household = context.readOrNull<HouseholdCubit>()?.state.household;
+    // Rows on the list: tap opens the amount sheet, swipes buy or delete.
+    final onList = item is ShoppinglistItem &&
+        shoppingList != null &&
+        cubit != null &&
+        household != null &&
+        shoppingListStyle.isList;
+    final key = ValueKey('${item.id}-${item.name}');
+
+    final tile = ShoppingItemWidget<T>(
+      key: onList ? null : ObjectKey(item),
+      item: item,
+      selected: selected?.call(item) ?? false,
+      gridStyle: !shoppingListStyle.isList,
+      listStyle: shoppingListStyle.listStyle,
+      onPressed: onList
+          ? (item) => openMenu(context, item)
+          : (onPressed ?? Nullable((item) => openMenu(context, item))).value,
+      raised: shoppingListStyle.allRaised,
+      struckThrough: shoppingListStyle.struckThrough,
+      onLongPressed: onList
+          ? (item) => _openItemPage(context, item)
+          : (onLongPressed ?? Nullable((item) => openMenu(context, item)))
+              .value,
+      extraOption: onList
+          ? QuantityStepper(
+              description: item.description,
+              onSave: (d) => _saveDescription(cubit, household, item, d),
+            )
+          : extraOption?.call(item),
+    );
+    if (!onList) return tile;
+
+    Widget swipeBackground(Color color, IconData icon, bool atStart) =>
+        Container(
+          alignment: atStart
+              ? AlignmentDirectional.centerStart
+              : AlignmentDirectional.centerEnd,
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: 24),
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(icon, color: Colors.white),
+        );
+
+    return Dismissible(
+      key: key,
+      // start-to-end (a right-to-left swipe in Hebrew) is bought.
+      background: swipeBackground(Colors.green, Icons.check_rounded, true),
+      secondaryBackground:
+          swipeBackground(Colors.red, Icons.delete_rounded, false),
+      onDismissed: (direction) {
+        if (direction == DismissDirection.startToEnd) {
+          cubit.remove(item);
+          return;
+        }
+        cubit.delete(item);
+        showSnackbar(
+          context: context,
+          width: null,
+          duration: const Duration(seconds: 4),
+          content: Text(AppLocalizations.of(context)!.itemDeleted(item.name)),
+          action: SnackBarAction(
+            label: AppLocalizations.of(context)!.undo,
+            onPressed: () => cubit.add(item),
+          ),
+        );
+      },
+      child: tile,
+    );
+  }
+
+  Future<void> _saveDescription(
+    ShoppinglistCubit? cubit,
+    Household household,
+    ShoppinglistItem item,
+    String description,
+  ) async {
+    if (description == item.description) return;
+    cubit?.addLocally(item.copyWith(description: description));
+    await TransactionHandler.getInstance()
+        .runTransaction(TransactionShoppingListUpdateItem(
+      household: household,
+      shoppinglist: shoppingList!,
+      item: item,
+      description: description,
+    ));
+    onRefresh?.call();
   }
 
   Future<void> openMenu(BuildContext context, Item item) async {
@@ -139,6 +221,7 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
     ShoppinglistItem item,
   ) async {
     final household = context.readOrNull<HouseholdCubit>()?.state.household;
+    final cubit = context.readOrNull<ShoppinglistCubit>();
     final description = await showKitchenOwlBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -154,17 +237,13 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
         ),
       ),
     );
-    if (description == null ||
-        description == item.description ||
-        household == null) return;
-    await TransactionHandler.getInstance()
-        .runTransaction(TransactionShoppingListUpdateItem(
-      household: household,
-      shoppinglist: shoppingList!,
-      item: item,
-      description: description,
-    ));
-    onRefresh?.call();
+    if (description == null || household == null) return;
+    await _saveDescription(
+      cubit,
+      household,
+      item,
+      description,
+    );
   }
 
   Future<void> _openItemPage(BuildContext context, Item item) async {

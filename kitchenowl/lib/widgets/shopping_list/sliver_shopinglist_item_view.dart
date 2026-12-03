@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:kitchenowl/app.dart';
+import 'package:kitchenowl/helpers/quantity_description.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/category.dart';
@@ -11,11 +12,9 @@ class SliverShopinglistItemView extends StatelessWidget {
   final ShoppingList? shoppingList;
   final List<Category> categories;
   final void Function()? onRefresh;
-  final Nullable<void Function(ShoppinglistItem)>? onPressed;
   final Nullable<void Function(ItemWithDescription)>? onRecentPressed;
   final ShoppinglistSorting sorting;
   final bool isLoading;
-  final List<ShoppinglistItem> selectedListItems;
   final ShoppingListStyle shoppingListStyle;
 
   const SliverShopinglistItemView({
@@ -23,11 +22,9 @@ class SliverShopinglistItemView extends StatelessWidget {
     this.shoppingList,
     required this.categories,
     this.onRefresh,
-    this.onPressed,
     this.onRecentPressed,
     required this.sorting,
     required this.isLoading,
-    required this.selectedListItems,
     this.shoppingListStyle = const ShoppingListStyle(),
   });
 
@@ -40,15 +37,8 @@ class SliverShopinglistItemView extends StatelessWidget {
         items: shoppingList?.items ?? [],
         categories: categories,
         shoppingList: shoppingList,
-        selected: (item) =>
-            App.settings.shoppingListTapToRemove &&
-                !App.settings.shoppingListListView ||
-            !App.settings.shoppingListTapToRemove &&
-                App.settings.shoppingListListView ^
-                    !selectedListItems.contains(item),
         isLoading: isLoading,
         onRefresh: onRefresh,
-        onPressed: onPressed,
         shoppingListStyle: shoppingListStyle,
       );
     } else {
@@ -66,21 +56,15 @@ class SliverShopinglistItemView extends StatelessWidget {
           items: items,
           categories: categories,
           shoppingList: shoppingList,
-          selected: (item) =>
-              App.settings.shoppingListTapToRemove &&
-                  !App.settings.shoppingListListView ||
-              !App.settings.shoppingListTapToRemove &&
-                  App.settings.shoppingListListView ^
-                      !selectedListItems.contains(item),
           isLoading: isLoading,
           onRefresh: onRefresh,
-          onPressed: onPressed,
           shoppingListStyle: shoppingListStyle,
         ));
       }
       main = grids;
     }
     final bought = shoppingList?.recentItems
+            .where((e) => !isDeleted(e.description))
             .take(App.settings.recentItemsCount)
             .toList() ??
         <ItemWithDescription>[];

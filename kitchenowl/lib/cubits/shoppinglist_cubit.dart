@@ -5,6 +5,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/helpers/item_name.dart';
+import 'package:kitchenowl/helpers/quantity_description.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
@@ -206,6 +207,28 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     }
   }
 
+  /// Takes [item] off the list without it showing as bought; see [deletedTag].
+  Future<void> delete(ShoppinglistItem item) async {
+    final list = state.selectedShoppinglist;
+    if (list == null) return;
+    final tagged = "${item.description} $deletedTag".trim();
+    removeLocally(item.copyWith(description: tagged));
+    final handler = TransactionHandler.getInstance();
+    if (!await handler.runTransaction(TransactionShoppingListUpdateItem(
+          household: household,
+          shoppinglist: list,
+          item: item,
+          description: tagged,
+        )) ||
+        !await handler.runTransaction(TransactionShoppingListRemoveItem(
+          household: household,
+          shoppinglist: list,
+          item: item,
+        ))) {
+      await refresh();
+    }
+  }
+
   void removeLocally(ShoppinglistItem item, [int? shoppinglistId]) {
     final _state = state;
     shoppinglistId ??= _state.selectedShoppinglist?.id;
@@ -240,70 +263,6 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
         shoppinglists: _replaceAndUpdateShoppingLists(_state.shoppinglists,
             shoppinglist.copyWith(items: l, recentItems: recent)),
       ));
-    }
-  }
-
-  void selectItem(ShoppinglistItem item) {
-    final l = List.of(state.selectedListItems);
-    if (l.contains(item)) {
-      l.remove(item);
-    } else {
-      l.insert(0, item);
-    }
-    emit(state.copyWith(selectedListItems: l));
-  }
-
-  Future<void> confirmRemove() async {
-    final _state = state;
-    if (_state.selectedShoppinglist == null ||
-        _state.selectedListItems.isEmpty) {
-      return;
-    }
-    final selectedItems = _state.selectedListItems
-        .sorted((a, b) => a.id?.compareTo(b.id ?? 0) ?? -1);
-    final l = List.of(_state.selectedShoppinglist!.items);
-    l.removeWhere(selectedItems.contains);
-    final recent = List.of(_state.selectedShoppinglist!.recentItems);
-    recent.insertAll(
-      0,
-      selectedItems.map((e) => ItemWithDescription.fromItem(item: e)),
-    );
-
-    if (_state is SearchShoppinglistCubitState) {
-      final result = List.of(_state.result);
-      for (final item in selectedItems) {
-        final index = result.indexOf(item);
-        if (index >= 0) {
-          result.removeAt(index);
-          result.insert(
-            index,
-            ItemWithDescription.fromItem(item: item),
-          );
-        }
-      }
-      emit(_state.copyWith(
-        shoppinglists: _replaceAndUpdateShoppingLists(
-            _state.shoppinglists,
-            _state.selectedShoppinglist!
-                .copyWith(items: l, recentItems: recent)),
-        result: result,
-        selectedListItems: [],
-      ));
-    } else {
-      emit(_state.copyWith(
-          shoppinglists: _replaceAndUpdateShoppingLists(
-              _state.shoppinglists,
-              _state.selectedShoppinglist!
-                  .copyWith(items: l, recentItems: recent)),
-          selectedListItems: []));
-    }
-    if (!await TransactionHandler.getInstance()
-        .runTransaction(TransactionShoppingListRemoveItems(
-      household: household,
-      shoppinglist: _state.selectedShoppinglist!,
-      items: selectedItems,
-    ))) {
-      await refresh();
     }
   }
 

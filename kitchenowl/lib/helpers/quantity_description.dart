@@ -50,3 +50,23 @@ String withFlags(String text,
     [text.trim(), if (important) importantTag, if (unavailable) unavailableTag]
         .where((s) => s.isNotEmpty)
         .join(' ');
+
+/// [description] with its quantity stepped by [delta]; unit, note and flags
+/// are kept. Stepping below one clears the amount.
+String stepDescription(String description, int delta) {
+  final flags = parseFlags(description);
+  final q = parseQuantity(flags.text);
+
+  return withFlags(
+    formatQuantity(stepQuantity(q.quantity, delta), q.unit, q.note),
+    important: flags.important,
+    unavailable: flags.unavailable,
+  );
+}
+
+// shortcut: the hosted server records every removal from a list as bought, so
+// a delete first tags the description and the bought section hides tagged
+// entries. Use a real delete once the family runs its own server.
+const deletedTag = '#נמחק';
+bool isDeleted(String description) =>
+    RegExp(r'(^|\s)#נמחק(?=\s|$)').hasMatch(description);
