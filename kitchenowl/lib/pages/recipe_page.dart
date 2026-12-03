@@ -55,8 +55,15 @@ class _RecipePageState extends State<RecipePage> {
   late RecipeCubit cubit;
 
   /// Recipe text size, on top of the phone's own; a bit bigger by default.
-  static const _textScales = [1.0, 1.15, 1.3, 1.5];
-  double _textScale = 1.15;
+  static const _textScales = [1.0, 1.25, 1.5, 1.75, 2.0, 2.5];
+  double _textScale = 1.25;
+
+  void _setTextScale(double scale) {
+    setState(() => _textScale = scale);
+    PreferenceStorage.getInstance()
+        .writeDouble(key: 'recipeTextScale', value: scale)
+        .catchError((_) {});
+  }
 
   @override
   void initState() {
@@ -572,31 +579,49 @@ class _RecipePageState extends State<RecipePage> {
                             ),
                           ),
                         MenuAnchor(
+                          // − and + in the menu, which stays open between taps.
                           menuChildren: [
-                            for (final (i, scale) in _textScales.indexed)
-                              MenuItemButton(
-                                leadingIcon: Icon(_textScale == scale
-                                    ? Icons.check_rounded
-                                    : null),
-                                onPressed: () {
-                                  setState(() => _textScale = scale);
-                                  PreferenceStorage.getInstance()
-                                      .writeDouble(
-                                          key: 'recipeTextScale', value: scale)
-                                      .catchError((_) {});
-                                },
-                                child: Text(
-                                  [
-                                    AppLocalizations.of(context)!
-                                        .textSizeNormal,
-                                    AppLocalizations.of(context)!.textSizeLarge,
-                                    AppLocalizations.of(context)!
-                                        .textSizeLarger,
-                                    AppLocalizations.of(context)!.textSizeHuge,
-                                  ][i],
-                                  style: TextStyle(fontSize: 16 * scale),
-                                ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton.outlined(
+                                    tooltip: AppLocalizations.of(context)!
+                                        .textSmaller,
+                                    onPressed: _textScale == _textScales.first
+                                        ? null
+                                        : () => _setTextScale(_textScales[
+                                            _textScales.indexOf(_textScale) -
+                                                1]),
+                                    icon: const Icon(Icons.remove_rounded),
+                                  ),
+                                  SizedBox(
+                                    width: 72,
+                                    child: Text(
+                                      // Isolated, or RTL shows "%125".
+                                      '\u2066${(_textScale * 100).round()}%\u2069',
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton.filledTonal(
+                                    tooltip: AppLocalizations.of(context)!
+                                        .textBigger,
+                                    onPressed: _textScale == _textScales.last
+                                        ? null
+                                        : () => _setTextScale(_textScales[
+                                            _textScales.indexOf(_textScale) +
+                                                1]),
+                                    icon: const Icon(Icons.add_rounded),
+                                  ),
+                                ],
                               ),
+                            ),
                           ],
                           builder: (context, controller, child) => IconButton(
                             tooltip: AppLocalizations.of(context)!.textSize,
