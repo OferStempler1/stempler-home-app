@@ -98,10 +98,17 @@ extension RecipeApi on ApiService {
   }
 
   /// R21: the household's own photos of a recipe, newest first.
-  Future<List<RecipePhoto>?> getRecipePhotos(Recipe recipe) async {
+  Future<List<RecipePhoto>?> getRecipePhotos(
+    Recipe recipe,
+    int? householdId,
+  ) async {
     final res = await get(
       '$baseRoute/${recipe.id}/photos',
-      queryParameters: {'page': '0', 'limit': '50'},
+      queryParameters: {
+        'page': '0',
+        'limit': '50',
+        if (householdId != null) 'household_id': '$householdId',
+      },
     );
     if (res.statusCode != 200) return null;
 

@@ -48,7 +48,7 @@ class _RecipePhotosState extends State<RecipePhotos> {
   }
 
   void _load() {
-    _api.getRecipePhotos(widget.recipe).then((p) {
+    _api.getRecipePhotos(widget.recipe, widget.household.id).then((p) {
       if (p != null && mounted) setState(() => _photos = p);
     }).catchError((_) {});
   }
@@ -94,7 +94,10 @@ class _RecipePhotosState extends State<RecipePhotos> {
   bool _mayDelete(RecipePhoto p) {
     final me = widget.me;
     return me != null &&
-        (p.userId == me.id || widget.household.hasAdminRights(me));
+        (p.userId == me.id ||
+            // Admins only for this household's photos.
+            ((p.householdId ?? widget.household.id) == widget.household.id &&
+                widget.household.hasAdminRights(me)));
   }
 
   Future<void> _delete(RecipePhoto p) async {
