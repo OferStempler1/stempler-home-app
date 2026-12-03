@@ -342,9 +342,10 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
 
   Future<void> refresh({String? query}) {
     final state = this.state;
-    if (state is SearchShoppinglistCubitState) {
-      query = query ?? state.query;
-    }
+    // A search still in flight is newer than the query in the current state
+    query ??= _refreshThread != null
+        ? _refreshCurrentQuery
+        : (state is SearchShoppinglistCubitState ? state.query : null);
     if (_refreshThread != null && query != _refreshCurrentQuery) {
       _refreshCurrentQuery = query;
       _refreshThread = _refresh(query);
