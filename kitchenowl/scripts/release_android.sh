@@ -22,7 +22,7 @@ version=$(sed -n 's/^version: *//p' pubspec.yaml)
 case "${1:-}" in
   patch)
     # Patches the release whose version matches pubspec.yaml.
-    shorebird patch android --release-version="$version" ;;
+    shorebird patch android --release-version="$version" --track=stable ;;
   release)
     shorebird release android --artifact apk
     out="$HOME/Downloads/StemplerHome-$version.apk"
