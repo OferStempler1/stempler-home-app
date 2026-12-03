@@ -65,8 +65,9 @@ class _QuantityStepperState extends State<QuantityStepper> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton(
-          style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+        // Same circle as "+", so the number sits visibly in the middle.
+        IconButton.outlined(
+          style: IconButton.styleFrom(minimumSize: const Size(52, 52)),
           tooltip: '-1',
           onPressed: !atOne
               ? () => _step(-1)
@@ -77,7 +78,7 @@ class _QuantityStepperState extends State<QuantityStepper> {
                       _pending = null;
                       widget.onRemove!();
                     },
-          icon: const Icon(Icons.remove_rounded),
+          icon: const Icon(Icons.remove_rounded, size: 28),
         ),
         SizedBox(
           width: 28,
