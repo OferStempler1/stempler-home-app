@@ -51,17 +51,38 @@ String withFlags(String text,
         .where((s) => s.isNotEmpty)
         .join(' ');
 
-/// The amount shown for [text]: one [defaultUnit] when it has none.
+/// The units a list amount can have: a closed set, picked from, never typed.
+// shortcut: Hebrew units for this family's fork; add one here when needed.
+const listUnits = ['יח׳', 'ק״ג', 'גרם', 'ליטר', 'מ״ל'];
+const _unitAliases = {
+  'יח׳': 'יח׳', 'יח': 'יח׳', 'יחידה': 'יח׳', 'יחידות': 'יח׳', //
+  'חבילה': 'יח׳', 'חבילות': 'יח׳', // the family counts packs as pieces
+  'ק״ג': 'ק״ג', 'קג': 'ק״ג', 'קילו': 'ק״ג', 'kg': 'ק״ג',
+  'גרם': 'גרם', 'גרמים': 'גרם', 'גר׳': 'גרם', 'גר': 'גרם', 'g': 'גרם',
+  'ליטר': 'ליטר', 'ליטרים': 'ליטר', 'l': 'ליטר',
+  'מ״ל': 'מ״ל', 'מל': 'מ״ל', 'ml': 'מ״ל',
+};
+
+/// The [listUnits] entry [unit] stands for ("קג", "ק\"ג" → "ק״ג"), or null.
+String? listUnit(String unit) => _unitAliases[
+    unit.trim().replaceAll("'", '׳').replaceAll('"', '״').toLowerCase()];
+
+/// The amount shown for [text]: one [defaultUnit] when it has none. A unit
+/// outside [listUnits] ("2 עגבניות גדולות") shows as [defaultUnit], and its
+/// text moves to the note so nothing is lost.
 ({String quantity, String unit, String note}) shownQuantity(
   String text,
   String defaultUnit,
 ) {
   final q = parseQuantity(text);
+  final unit = listUnit(q.unit);
 
   return (
     quantity: q.quantity.isEmpty ? '1' : q.quantity,
-    unit: q.unit.isEmpty ? defaultUnit : q.unit,
-    note: q.note,
+    unit: unit ?? listUnit(defaultUnit) ?? listUnits.first,
+    note: unit != null || q.unit.trim().isEmpty
+        ? q.note
+        : [q.unit.trim(), q.note].where((s) => s.isNotEmpty).join(', '),
   );
 }
 

@@ -120,14 +120,17 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
       selected: selected?.call(item) ?? false,
       gridStyle: !shoppingListStyle.isList,
       listStyle: shoppingListStyle.listStyle,
+      // On a list a tap does nothing (no edits by accident while scrolling);
+      // long press opens the item page.
       onPressed: onList
-          ? (item) => openMenu(context, item)
+          ? null
           : addWithSheet ??
               (onPressed ?? Nullable((item) => openMenu(context, item))).value,
       raised: add != null ? true : shoppingListStyle.allRaised,
       struckThrough: shoppingListStyle.struckThrough,
+      // The item page, or first a choice when the note is a link.
       onLongPressed: onList
-          ? (item) => _openItemPage(context, item)
+          ? (item) => openMenu(context, item)
           : (onLongPressed ?? Nullable((item) => openMenu(context, item)))
               .value,
       extraOption: onList
@@ -269,11 +272,7 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
   Future<void> openMenu(BuildContext context, Item item) async {
     final url =
         item is ItemWithDescription ? extractSingleUrl(item.description) : null;
-    if (url == null) {
-      return item is ShoppinglistItem && shoppingList != null
-          ? _openQuantitySheet(context, item)
-          : _openItemPage(context, item);
-    }
+    if (url == null) return _openItemPage(context, item);
 
     await showKitchenOwlBottomSheet<void>(
       context: context,

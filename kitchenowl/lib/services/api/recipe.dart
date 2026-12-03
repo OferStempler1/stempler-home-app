@@ -70,7 +70,7 @@ extension RecipeApi on ApiService {
     return res.statusCode == 200;
   }
 
-  /// Likes or unlikes for [userId] (an admin may for others). The new
+  /// Likes or unlikes for [userId] (any household member). The new
   /// `liked_by`, or null when refused.
   Future<List<int>?> setRecipeLike(
       Recipe recipe, int userId, bool liked) async {

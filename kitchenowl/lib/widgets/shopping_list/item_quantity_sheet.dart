@@ -3,6 +3,7 @@ import 'package:kitchenowl/helpers/category_color.dart';
 import 'package:kitchenowl/helpers/default_units.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/helpers/quantity_description.dart';
+import 'package:kitchenowl/helpers/recipe_to_list.dart';
 import 'package:kitchenowl/helpers/text_direction.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/item.dart';
@@ -10,8 +11,7 @@ import 'package:kitchenowl/models/item.dart';
 /// Quick quantity / unit / note editor for a shopping list item.
 /// Pops with the new description, or null when cancelled.
 class ItemQuantitySheet extends StatefulWidget {
-  // shortcut: Hebrew units for this family's fork, localize if shared.
-  static const units = ['יח׳', 'ק״ג', 'גרם', 'ליטר', 'מ״ל'];
+  static const units = listUnits;
 
   final ItemWithDescription item;
 
@@ -37,6 +37,7 @@ class ItemQuantitySheet extends StatefulWidget {
 class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
   late final TextEditingController quantity, unit, note;
   late bool important, unavailable;
+  late final List<String> _recipes;
   // What saving untouched fields would write: means "no change".
   late final String _initial;
   late Category? category = widget.item.category;
@@ -51,7 +52,10 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
     final parsed = shownQuantity(flags.text, guessUnit(widget.item));
     quantity = TextEditingController(text: parsed.quantity);
     unit = TextEditingController(text: parsed.unit);
-    note = TextEditingController(text: parsed.note);
+    // The note field is the family's own text; recipe lines stay as they are.
+    final split = splitRecipeNote(parsed.note);
+    _recipes = split.recipes;
+    note = TextEditingController(text: split.note);
     _initial = _result();
   }
 
@@ -66,7 +70,13 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
   void _step(int delta) => quantity.text = stepQuantity(quantity.text, delta);
 
   String _result() => withFlags(
-        formatQuantity(quantity.text, unit.text, note.text),
+        // A picked unit needs an amount to stick: an empty one means 1.
+        formatQuantity(
+            quantity.text.trim().isEmpty ? '1' : quantity.text,
+            unit.text,
+            [note.text.trim(), for (final r in _recipes) '$recipeMark$r']
+                .where((s) => s.isNotEmpty)
+                .join(', ')),
         important: important,
         unavailable: unavailable,
       );
@@ -153,17 +163,6 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
                     onSubmitted: (_) => _save(),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ValueListenableBuilder(
-                    valueListenable: unit,
-                    builder: (context, value, _) => TextField(
-                      controller: unit,
-                      textDirection: textDirectionOf(value.text),
-                      decoration: InputDecoration(labelText: loc.itemUnit),
-                    ),
-                  ),
-                ),
                 IconButton.outlined(
                   onPressed: () => _step(-1),
                   icon: const Icon(Icons.remove),
@@ -179,7 +178,11 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
               spacing: 8,
               children: [
                 for (final u in ItemQuantitySheet.units)
-                  ActionChip(label: Text(u), onPressed: () => unit.text = u),
+                  ChoiceChip(
+                    label: Text(u),
+                    selected: unit.text == u,
+                    onSelected: (_) => setState(() => unit.text = u),
+                  ),
               ],
             ),
             const SizedBox(height: 12),

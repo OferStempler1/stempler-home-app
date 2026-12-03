@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/recipe_cubit.dart';
 import 'package:kitchenowl/helpers/list_color.dart';
-import 'package:kitchenowl/helpers/recipe_yields.dart';
+import 'package:kitchenowl/helpers/recipe_to_list.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
@@ -93,10 +93,20 @@ class _AddIngredientsSheetState extends State<AddIngredientsSheet> {
     }
     await cubit.addItemsToList(
       list,
-      state.dynamicRecipe.items
-          .where((i) => state.selectedItems.contains(i.name))
-          .map((i) => i.copyWith(description: toListAmount(i.description)))
-          .toList(),
+      toListItems(
+        state.recipe.name,
+        state.dynamicRecipe.items
+            .where((i) => state.selectedItems.contains(i.name)),
+        // shortcut: the household's items as its lists know them (on them
+        // or bought); an item on no list is not matched by name.
+        known: [
+          for (final l in state.shoppingLists) ...[
+            ...l.items,
+            ...l.recentItems,
+          ],
+        ],
+        onList: list.items,
+      ),
     );
     if (list.id != null) {
       PreferenceStorage.getInstance()

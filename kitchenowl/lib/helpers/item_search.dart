@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:kitchenowl/helpers/item_name.dart';
+import 'package:kitchenowl/helpers/quantity_description.dart';
 import 'package:kitchenowl/models/item.dart';
 
 // shortcut: the units understood with an amount ("2 ק״ג עגבניות", "חלב 500
@@ -22,8 +23,8 @@ const _units = {
   'l',
   'ml',
 };
-// The family counts packages as pieces: "2 חבילות" is saved as "2 יח׳".
-String _unit(String u) => u == 'חבילה' || u == 'חבילות' ? 'יח׳' : u;
+// Saved as the list's own unit: "2 חבילות" → "2 יח׳", "2 קג" → "2 ק״ג".
+String _unit(String u) => listUnit(u) ?? u;
 const _number = r'\d+(?:[.,]\d+)?';
 final _leading = RegExp('^($_number)\\s+(\\S+)(?:\\s+(.+))?\$');
 final _trailing = RegExp('^(.+?)\\s+($_number)(?:\\s*(\\S+))?\$');

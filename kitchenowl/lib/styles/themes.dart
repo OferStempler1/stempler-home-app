@@ -36,6 +36,24 @@ abstract class AppThemes {
         primaryTextTheme: theme.primaryTextTheme.apply(fontFamily: fontFamily),
       );
 
+  // Chip fills are pale tints of the surface, so text and tick take the
+  // surface's text colour; fromDefaults would tint them to near white.
+  static ChipThemeData _chips(ColorScheme scheme, Color secondary) {
+    final base = ChipThemeData.fromDefaults(
+      primaryColor: scheme.primary,
+      secondaryColor: secondary,
+      labelStyle: const TextStyle(),
+    );
+
+    return base.copyWith(
+      labelStyle: base.labelStyle!.copyWith(color: scheme.onSurface),
+      secondaryLabelStyle:
+          base.secondaryLabelStyle!.copyWith(color: scheme.onSurface),
+      checkmarkColor: scheme.onSurface,
+      side: BorderSide.none,
+    );
+  }
+
   static ThemeData light([ColorScheme? colorScheme]) {
     colorScheme ??= lightScheme;
 
@@ -44,17 +62,10 @@ abstract class AppThemes {
       useMaterial3: true,
     ).copyWith(
       visualDensity: VisualDensity.adaptivePlatformDensity,
-      chipTheme: ChipThemeData.fromDefaults(
-        primaryColor: colorScheme.primary,
-        secondaryColor: ElevationOverlay.applySurfaceTint(
-          colorScheme.surface,
-          colorScheme.surfaceTint,
-          1,
-        ),
-        labelStyle: TextStyle(color: colorScheme.onPrimary),
-      ).copyWith(
-        checkmarkColor: colorScheme.onPrimary,
-        side: BorderSide.none,
+      chipTheme: _chips(
+        colorScheme,
+        ElevationOverlay.applySurfaceTint(
+            colorScheme.surface, colorScheme.surfaceTint, 1),
       ),
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       appBarTheme: AppBarTheme(
@@ -129,14 +140,7 @@ abstract class AppThemes {
       listTileTheme: ListTileThemeData(
         iconColor: colorScheme.onSurface,
       ),
-      chipTheme: ChipThemeData.fromDefaults(
-        primaryColor: colorScheme.primary,
-        secondaryColor: colorScheme.onPrimary,
-        labelStyle: TextStyle(color: colorScheme.onPrimary),
-      ).copyWith(
-        checkmarkColor: colorScheme.onPrimary,
-        side: BorderSide.none,
-      ),
+      chipTheme: _chips(colorScheme, colorScheme.onPrimary),
       visualDensity: VisualDensity.adaptivePlatformDensity,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {

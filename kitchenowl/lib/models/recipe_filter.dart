@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:kitchenowl/models/recipe.dart';
+import 'package:kitchenowl/widgets/recipe_source_chip.dart' show siteName;
 
 enum RecipeTime { upTo30, upTo60, over60 }
 
@@ -33,6 +34,9 @@ class RecipeFilter extends Equatable {
   final Set<String> types;
   final RecipeKosher? kosher;
 
+  /// Websites the recipe came from ("10dakot.co.il"), as R20's `sites`.
+  final Set<String> sites;
+
   /// Null: the server's order (relevance for a search, else by name); on
   /// the phone, newest first.
   final RecipeSort? sort;
@@ -44,6 +48,7 @@ class RecipeFilter extends Equatable {
     this.time,
     this.types = const {},
     this.kosher,
+    this.sites = const {},
     this.sort,
   });
 
@@ -53,7 +58,8 @@ class RecipeFilter extends Equatable {
       likedBy.isEmpty &&
       time == null &&
       types.isEmpty &&
-      kosher == null;
+      kosher == null &&
+      sites.isEmpty;
 
   RecipeFilter copyWith({
     String? query,
@@ -62,6 +68,7 @@ class RecipeFilter extends Equatable {
     RecipeTime? Function()? time,
     Set<String>? types,
     RecipeKosher? Function()? kosher,
+    Set<String>? sites,
     RecipeSort? sort,
   }) =>
       RecipeFilter(
@@ -71,6 +78,7 @@ class RecipeFilter extends Equatable {
         time: time != null ? time() : this.time,
         types: types ?? this.types,
         kosher: kosher != null ? kosher() : this.kosher,
+        sites: sites ?? this.sites,
         sort: sort ?? this.sort,
       );
 
@@ -89,6 +97,7 @@ class RecipeFilter extends Equatable {
         if (time == RecipeTime.upTo60) 'max_time': '60',
         if (time == RecipeTime.over60) 'min_time': '61',
         if (types.isNotEmpty) 'tags': types.join(','),
+        if (sites.isNotEmpty) 'site': sites.join(','),
         if (sort != null) 'sort': sort!.name,
       };
 
@@ -111,6 +120,9 @@ class RecipeFilter extends Equatable {
     }
     final tags = r.tags.map((t) => t.name).toSet();
     if (types.isNotEmpty && !types.any(tags.contains)) return false;
+    // shortcut: offline, a saved copy (kitchenowl:///recipe/N) does not know its
+    // original's site, so it never matches; the server resolves copies.
+    if (sites.isNotEmpty && !sites.contains(siteName(r.source))) return false;
     return matchesKosher(r);
   }
 
@@ -137,5 +149,5 @@ class RecipeFilter extends Equatable {
 
   @override
   List<Object?> get props =>
-      [query, source, likedBy, time, types, kosher, sort];
+      [query, source, likedBy, time, types, kosher, sites, sort];
 }

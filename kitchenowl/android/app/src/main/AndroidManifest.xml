@@ -87,6 +87,14 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="kitchenowl" />
             </intent-filter>
+            <!-- Sign-in returns here: a scheme per app id, so the family app,
+                 the test app and KitchenOwl never share it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${applicationId}" />
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

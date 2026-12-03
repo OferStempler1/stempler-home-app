@@ -8,6 +8,8 @@ import 'package:kitchenowl/cubits/household_cubit.dart';
 import 'package:kitchenowl/cubits/item_edit_cubit.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/helpers/build_context_extension.dart';
+import 'package:kitchenowl/helpers/category_color.dart';
+import 'package:kitchenowl/helpers/default_units.dart';
 import 'package:kitchenowl/helpers/item_description_parser.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/item.dart';
@@ -17,6 +19,7 @@ import 'package:kitchenowl/models/update_value.dart';
 import 'package:kitchenowl/widgets/item_popup_menu_button.dart';
 import 'package:kitchenowl/widgets/item_wrap_menu.dart';
 import 'package:kitchenowl/widgets/recipe_item.dart';
+import 'package:kitchenowl/widgets/shopping_list/list_amount_editor.dart';
 
 class ItemPage<T extends Item> extends StatefulWidget {
   final T item;
@@ -107,7 +110,20 @@ class _ItemPageState<T extends Item> extends State<ItemPage<T>> {
               onRefresh: cubit.refresh,
               child: CustomScrollView(
                 slivers: [
-                  if (widget.item is ItemWithDescription)
+                  // A list entry: amount, a unit from the closed set and a note.
+                  if (widget.item is ShoppinglistItem)
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                      sliver: SliverToBoxAdapter(
+                        child: ListAmountEditor(
+                          description: descController.text,
+                          defaultUnit: guessUnit(widget.item),
+                          onChanged: cubit.setDescription,
+                        ),
+                      ),
+                    ),
+                  if (widget.item is ItemWithDescription &&
+                      widget.item is! ShoppinglistItem)
                     SliverPadding(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                       sliver: SliverToBoxAdapter(
@@ -150,6 +166,7 @@ class _ItemPageState<T extends Item> extends State<ItemPage<T>> {
                         prev.description != curr.description,
                     builder: (context, state) => (widget.item
                                 is ItemWithDescription &&
+                            widget.item is! ShoppinglistItem &&
                             ItemDescriptionParser.getSuggestions(
                                     state.description)
                                 .isNotEmpty)
@@ -214,7 +231,16 @@ class _ItemPageState<T extends Item> extends State<ItemPage<T>> {
                                         for (final e in widget.categories)
                                           DropdownMenuItem(
                                             value: e,
-                                            child: Text(e.name),
+                                            child: Row(children: [
+                                              Icon(
+                                                Icons.circle,
+                                                size: 14,
+                                                color: categoryColor(context, e,
+                                                    widget.categories),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Flexible(child: Text(e.name)),
+                                            ]),
                                           ),
                                       ],
                                       onChanged: !App.isOffline

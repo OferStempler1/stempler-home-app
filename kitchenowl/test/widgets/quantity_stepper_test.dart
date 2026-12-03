@@ -48,20 +48,46 @@ void main() {
     await t.tap(find.byTooltip('+1'));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('3'), findsOneWidget);
-    expect(saved, ['3']);
+    expect(saved, ['3 יח׳']); // an amount always has a list unit
   });
 
-  testWidgets('targets are at least 48dp, "+" on the end side in RTL',
-      (t) async {
+  testWidgets('targets are at least 48dp, "+" above "−"', (t) async {
     await t.pumpWidget(_host(QuantityStepper(
       description: '2',
       defaultUnit: '',
       onSave: (_) {},
     )));
-    final plus = t.getRect(find.byTooltip('+1'));
-    final minus = t.getRect(find.byTooltip('-1'));
+    // The tappable area, not the drawn pill.
+    Rect target(String tip) => t.getRect(find
+        .ancestor(of: find.byTooltip(tip), matching: find.byType(IconButton))
+        .first);
+    final plus = target('+1');
+    final minus = target('-1');
     expect(plus.width, greaterThanOrEqualTo(48));
     expect(minus.height, greaterThanOrEqualTo(48));
-    expect(plus.center.dx, lessThan(minus.center.dx)); // end = left in RTL
+    expect(plus.height, greaterThanOrEqualTo(48));
+    expect(plus.center.dy, lessThan(minus.center.dy));
+    expect(plus.center.dx, minus.center.dx);
+  });
+
+  testWidgets('number and unit meet at the same point for any amount',
+      (t) async {
+    final points = <double>[];
+    for (final d in ['1', '1.5 ק״ג', '250 מ״ל', '12']) {
+      await t.pumpWidget(_host(QuantityStepper(
+        key: ValueKey(d),
+        description: d,
+        defaultUnit: 'יח׳',
+        onSave: (_) {},
+      )));
+      final number = find.text(d.split(' ').first);
+      // The number slot's start edge (right in RTL) is where it meets the unit.
+      points.add(t
+          .getRect(
+              find.ancestor(of: number, matching: find.byType(SizedBox)).first)
+          .left);
+      expect(t.takeException(), isNull);
+    }
+    expect(points.toSet(), hasLength(1));
   });
 }

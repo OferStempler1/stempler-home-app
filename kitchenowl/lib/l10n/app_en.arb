@@ -926,7 +926,7 @@
   "recipeDelete": "Delete recipe",
   "recipeDeleteConfirmation": "Are you sure you want to remove {recipe}?",
   "recipeEdit": "Edit recipe",
-  "recipeMine": "Mine",
+  "recipeMine": "Favorites",
   "recipeLikedBy": "Liked by",
   "recipeTime": "Time",
   "recipeTimeUpTo30": "Up to 30 min",
@@ -940,7 +940,7 @@
   "recipeSortLoved": "Most loved",
   "recipeClearAll": "Clear all",
   "recipeRetry": "Try again",
-  "recipeSaveToMine": "Save to my recipes",
+  "recipeSaveToMine": "Add to favorites",
   "recipeShareAll": "Share with everyone",
   "recipeShareAllExplain": "The recipe will be visible to every user of the app, without the family's name.",
   "recipeSource": "Source",
@@ -1125,6 +1125,9 @@
   "recipePhotoDelete": "Delete this photo?",
   "recipePhotoLimit": "Up to {count} photos per recipe",
   "@recipePhotoLimit": {"placeholders": {"count": {"type": "int", "example": "50"}}},
+  "recipeLikedByNone": "Nobody yet",
+  "recipeLikedByTitle": "Who likes this recipe?",
   "mcpConnection": "Claude connection (MCP)",
-  "mcpCopyAddress": "Copy address"
+  "mcpCopyAddress": "Copy address",
+  "recipeSite": "Website"
 }

@@ -24,7 +24,6 @@ import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/services/storage/storage.dart';
 import 'package:kitchenowl/widgets/recipe_markdown_body.dart';
 import 'package:kitchenowl/widgets/recipe_source_chip.dart';
-import 'package:kitchenowl/widgets/report_dialog.dart';
 import 'package:kitchenowl/widgets/sliver_with_pinned_footer.dart';
 import 'package:kitchenowl/helpers/responsive.dart';
 import 'package:sliver_tools/sliver_tools.dart';
@@ -80,6 +79,29 @@ class _RecipePageState extends State<RecipePage> {
       widget.recipe,
       widget.selectedYields,
     );
+  }
+
+  /// Saves a library recipe to this household's favourites (a copy).
+  Future<void> _saveToMine(RecipeState state) async {
+    if (state.household!.language == null ||
+        state.household!.language != state.recipe.household?.language) {
+      final res = await context.push(Uri(
+        path: "/household/${state.household!.id}/recipes/scrape",
+        queryParameters: {"url": "kitchenowl:///recipe/${state.recipe.id}"},
+      ).toString());
+      if (mounted && res != null && res == UpdateEnum.updated) {
+        Navigator.of(context).pop(UpdateEnum.updated);
+      }
+    } else {
+      final res = await cubit.addRecipeToHousehold();
+
+      if (mounted && res?.id != null) {
+        context.go(
+          "/household/${state.household!.id}/recipes/details/${res!.id!}",
+          extra: Tuple2(state.household!, res),
+        );
+      }
+    }
   }
 
   Future<void> _addIngredients(RecipeState state) async {
@@ -408,34 +430,7 @@ class _RecipePageState extends State<RecipePage> {
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                         width: double.infinity,
                         child: LoadingTextButton(
-                          onPressed: () async {
-                            if (state.household!.language == null ||
-                                state.household!.language !=
-                                    state.recipe.household?.language) {
-                              final res = await context.push(Uri(
-                                path:
-                                    "/household/${state.household!.id}/recipes/scrape",
-                                queryParameters: {
-                                  "url":
-                                      "kitchenowl:///recipe/${state.recipe.id}"
-                                },
-                              ).toString());
-                              if (mounted &&
-                                  res != null &&
-                                  res == UpdateEnum.updated) {
-                                Navigator.of(context).pop(UpdateEnum.updated);
-                              }
-                            } else {
-                              final res = await cubit.addRecipeToHousehold();
-
-                              if (mounted && res?.id != null) {
-                                context.go(
-                                  "/household/${state.household!.id}/recipes/details/${res!.id!}",
-                                  extra: Tuple2(state.household!, res),
-                                );
-                              }
-                            }
-                          },
+                          onPressed: () => _saveToMine(state),
                           child: Text(
                             AppLocalizations.of(context)!.recipeSaveToMine,
                           ),
@@ -736,24 +731,43 @@ class _RecipePageState extends State<RecipePage> {
                               ),
                             ),
                           ),
-                        if (!state.isOwningHousehold && !App.isOffline)
+                        // A library recipe: a star saves it to the favourites;
+                        // once saved, a filled star opens the family's copy.
+                        if (!App.isOffline &&
+                            state.household != null &&
+                            !state.isOwningHousehold)
+                          LoadingIconButton(
+                            tooltip:
+                                AppLocalizations.of(context)!.recipeSaveToMine,
+                            variant: state.recipe.image == null ||
+                                    state.recipe.image!.isEmpty ||
+                                    isCollapsed
+                                ? LoadingIconButtonVariant.standard
+                                : LoadingIconButtonVariant.filledTonal,
+                            icon: Icon(state.inHouseholdRecipe == null
+                                ? Icons.star_border_rounded
+                                : Icons.star_rounded),
+                            onPressed: () async {
+                              final saved = state.inHouseholdRecipe;
+                              if (saved == null) return _saveToMine(state);
+                              await context.push<UpdateEnum>(
+                                "/household/${state.household!.id}/recipes/details/${saved.id}",
+                                extra: Tuple2(state.household!, saved),
+                              );
+                            },
+                          ),
+                        // Server admins only: edit or delete someone's recipe.
+                        if (!state.isOwningHousehold &&
+                            !App.isOffline &&
+                            (context
+                                    .read<AuthCubit>()
+                                    .getUser()
+                                    ?.hasServerAdminRights() ??
+                                false))
                           Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: MenuAnchor(
                               menuChildren: [
-                                MenuItemButton(
-                                  child: Text(AppLocalizations.of(context)!
-                                      .reportRecipe),
-                                  leadingIcon: Icon(Icons.report_rounded),
-                                  onPressed: () {
-                                    showDialog(
-                                      context: context,
-                                      builder: (context) => ReportDialog(
-                                        recipe: state.recipe,
-                                      ),
-                                    );
-                                  },
-                                ),
                                 if (context
                                         .read<AuthCubit>()
                                         .getUser()
