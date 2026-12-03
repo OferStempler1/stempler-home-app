@@ -37,6 +37,19 @@ void main() {
 
     expect(const ShoppingList(name: 'b').lastChange, null);
 
+    // A list stamp older than its newest item (rename-only servers, unsynced
+    // adds) loses to the item.
+    final stale = ShoppingList.fromJson({
+      'id': 1,
+      'name': 'a',
+      'items': [item(4, 9000)],
+      'updated_at': 5000,
+      'updated_by': {'id': 7, 'name': 'Dana', 'username': 'dana'},
+    });
+    expect(stale.lastChange!.at.millisecondsSinceEpoch, 9000);
+    expect(stale.lastChange!.byId, 4);
+    expect(stale.lastChange!.byName, null);
+
     // Servers before the user object send an int: ignored, not a crash.
     final legacy = ShoppingList.fromJson({
       'id': 1,

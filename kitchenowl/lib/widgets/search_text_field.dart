@@ -19,6 +19,9 @@ class SearchTextField extends StatefulWidget {
   final String? hintText;
   final Widget? suffix;
 
+  /// Taller field with bigger text, for thumbs and small hands.
+  final bool large;
+
   /// Search dealy in milliseconds.
   /// Set it to 0 to remove the debouncer
   final int searchDelay;
@@ -39,6 +42,7 @@ class SearchTextField extends StatefulWidget {
     this.labelText,
     this.hintText,
     this.suffix,
+    this.large = false,
   });
 
   @override
@@ -60,18 +64,17 @@ class _SearchTextFieldState extends State<SearchTextField> {
         Debouncer(duration: Duration(milliseconds: widget.searchDelay));
     focusNode = widget.focusNode ?? FocusNode();
     expanded = widget.alwaysExpanded;
-    if (!widget.alwaysExpanded) {
-      focusNode.addListener(() {
-        setState(() {
-          expanded = focusNode.hasFocus || widget.controller.text.isNotEmpty;
-        });
-      });
-    }
+    if (!widget.alwaysExpanded) focusNode.addListener(_onFocusChanged);
   }
+
+  void _onFocusChanged() => setState(() {
+        expanded = focusNode.hasFocus || widget.controller.text.isNotEmpty;
+      });
 
   @override
   void dispose() {
     widget.controller.removeListener(_onControllerChanged);
+    focusNode.removeListener(_onFocusChanged);
     if (widget.focusNode == null) focusNode.dispose();
     super.dispose();
   }
@@ -130,9 +133,10 @@ class _SearchTextFieldState extends State<SearchTextField> {
           autofocus: widget.autofocus,
           scrollPadding: EdgeInsets.zero,
           maxLines: 1,
+          style: widget.large ? const TextStyle(fontSize: 20) : null,
           textAlignVertical: TextAlignVertical.center,
           decoration: InputDecoration(
-            isDense: true,
+            isDense: !widget.large,
             fillColor: Theme.of(context).colorScheme.surface,
             border: const OutlineInputBorder(
               borderRadius: BorderRadius.all(Radius.circular(14)),

@@ -109,16 +109,18 @@ class ShoppingList extends Model {
         },
     });
 
-  /// The list card's "last change": the server's when it sends one, else the
-  /// newest item's addition (older servers). [byName] or [byId] say who.
+  /// The list card's "last change": the later of the server's list change
+  /// and the newest item's addition (older servers only bump it on rename;
+  /// unsynced adds have no server time yet). [byName] or [byId] say who.
   ({DateTime at, String? byName, int? byId})? get lastChange {
-    if (updatedAt != null) {
-      return (at: updatedAt!, byName: updatedBy?.name, byId: null);
-    }
     final last = items
         .where((i) => i.createdAt != null)
         .sortedBy<DateTime>((i) => i.createdAt!)
         .lastOrNull;
+    if (updatedAt != null &&
+        (last == null || !last.createdAt!.isAfter(updatedAt!))) {
+      return (at: updatedAt!, byName: updatedBy?.name, byId: null);
+    }
 
     return last == null
         ? null

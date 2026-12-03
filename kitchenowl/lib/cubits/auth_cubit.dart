@@ -26,8 +26,8 @@ class AuthCubit extends Cubit<AuthState> {
             .then((value) => value ?? token);
       });
     }
-    _loadForcedOfflineMode();
-    setup();
+    // The flag decides how a saved login opens, so it is read first.
+    _loadForcedOfflineMode().then((_) => setup());
   }
 
   void setup() async {
@@ -293,7 +293,11 @@ class AuthCubit extends Cubit<AuthState> {
     // token refresh below only correct the state if they disagree.
     if (token != null && token.isNotEmpty && state is! Authenticated) {
       final user = await MemStorage.getInstance().readUser();
-      if (user != null) emit(Authenticated(user));
+      if (user != null) {
+        emit(_forcedOfflineMode
+            ? AuthenticatedOffline(user, true)
+            : Authenticated(user));
+      }
     }
     await ApiService.connectTo(url, refreshToken: token);
     if (storeData && ApiService.getInstance().isConnected()) {

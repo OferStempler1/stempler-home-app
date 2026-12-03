@@ -765,7 +765,7 @@
   "shoppingListDelete": "מחק רשימת קניות",
   "shoppingListDeleteConfirmation": "האם אתה בטוח שתרצה למחוק את {shoppingList}?",
   "shoppingListEdit": "ערוך רשימת קניות",
-  "shoppingListEmpty": "רשימת הקניות ריקה. הוסף מוצר תוך שימוש בפעולת חיפש מלמעלה",
+  "shoppingListEmpty": "רשימת הקניות ריקה. הוסיפו פריט בשדה למטה",
   "shoppingListStyle": "סגנון רשימת קניות",
   "shoppingLists": "רשימות קניות",
   "signInWith": "התחבר עם {provider}",

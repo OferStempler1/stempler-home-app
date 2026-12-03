@@ -33,8 +33,9 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
   final TextEditingController searchController = TextEditingController();
   // "Add mode" is simply the search field having focus.
   final FocusNode _searchFocus = FocusNode();
-  // Name of the item added last in this round of adding, shown as a cue.
+  // Name of the item added last, shown briefly above the field.
   String? _added;
+  Timer? _addedTimer;
   bool _checkingLocation = false;
   // The shopping list whose location the user is currently at and that was
   // already offered/switched to. Reset once the user leaves the location.
@@ -48,9 +49,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _searchFocus.addListener(() => setState(() {
-          if (!_searchFocus.hasFocus) _added = null;
-        }));
+    _searchFocus.addListener(() => setState(() {}));
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
     searchController.text = cubit.query;
     _queuedAdds = cubit.queuedAdds.listen((name) {
@@ -83,6 +82,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     WakelockPlus.disable();
     searchController.dispose();
     _searchFocus.dispose();
+    _addedTimer?.cancel();
     _queuedAdds.cancel();
     super.dispose();
   }
@@ -289,7 +289,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                               if (last != null)
                                 [
                                   if (author != null)
-                                    list.updatedAt != null
+                                    last.byName != null
                                         ? loc.changedBy(author)
                                         : loc.addedBy(author),
                                   dateFormat.format(last.at.toLocal()),
@@ -328,6 +328,11 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
   void _add(ShoppinglistCubit cubit, Item item) {
     cubit.add(item);
     setState(() => _added = item.name);
+    // Long enough for a young reader; a new add restarts it.
+    _addedTimer?.cancel();
+    _addedTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _added = null);
+    });
   }
 
   void _finishAdding(ShoppinglistCubit cubit) {
@@ -340,275 +345,311 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     final loc = AppLocalizations.of(context)!;
 
     return SafeArea(
-      bottom: false,
+      // Keeps the bottom field clear of a floating (iOS) navigation bar.
       child: Column(
         children: [
-          SizedBox(
-            height: 70,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-              child: BlocListener<ShoppinglistCubit, ShoppinglistCubitState>(
-                bloc: cubit,
-                // Only when leaving a search: a refresh that ends while the
-                // user is typing a new search must not wipe the text.
-                listenWhen: (previous, current) =>
-                    previous is SearchShoppinglistCubitState &&
-                    current is! SearchShoppinglistCubitState,
-                listener: (context, state) => searchController.clear(),
-                child: SearchTextField(
-                  controller: searchController,
-                  focusNode: _searchFocus,
-                  labelText: Nullable(_searchFocus.hasFocus
-                      ? loc.itemAddToList
-                      : loc.searchHintItem),
-                  onChanged: cubit.searchLocally,
-                  onSearch: (s) => cubit.search(s),
-                  onSubmitted: () {
-                    final state = cubit.state;
-                    if (state is SearchShoppinglistCubitState) {
-                      // Enter adds the best saved match as before; the new
-                      // item row (no id, now first) only when nothing matched.
-                      final first = state.result.firstWhere(
-                        (e) => e.id != null,
-                        orElse: () => state.result.first,
-                      );
-                      if (first is! ShoppinglistItem) _add(cubit, first);
-                    } else {
-                      cubit.search(searchController.text);
-                    }
-                  },
-                ),
-              ),
-            ),
-          ),
-          if (_searchFocus.hasFocus && _added != null)
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(20, 4, 20, 4),
-              child: Row(
-                children: [
-                  Icon(Icons.check_circle_rounded,
-                      size: 20, color: Theme.of(context).colorScheme.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      loc.itemAdded(_added!),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           Expanded(
-            child: BlocBuilder<ShoppinglistCubit, ShoppinglistCubitState>(
-              bloc: cubit,
-              builder: (context, state) {
-                final header = LeftRightWrap(
-                  left: Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 8),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        BackButton(
-                          onPressed: () => setState(() => _showOverview = true),
-                        ),
-                        Flexible(
-                          child: Text(
-                            state.selectedShoppinglist?.name ?? "",
-                            style: Theme.of(context).textTheme.titleLarge,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  right: Padding(
-                    padding:
-                        const EdgeInsetsDirectional.only(end: 16, bottom: 6),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.share_rounded),
-                          tooltip:
-                              AppLocalizations.of(context)!.shoppingListShare,
-                          onPressed: state.selectedShoppinglist == null
-                              ? null
-                              : () => _share(state.selectedShoppinglist!),
-                        ),
-                        TrailingIconTextButton(
-                          onPressed: cubit.incrementSorting,
-                          text: state.sorting ==
-                                  ShoppinglistSorting.alphabetical
-                              ? AppLocalizations.of(context)!
-                                  .sortingAlphabetical
-                              : state.sorting == ShoppinglistSorting.algorithmic
-                                  ? AppLocalizations.of(context)!
-                                      .sortingAlgorithmic
-                                  : AppLocalizations.of(context)!.category,
-                          icon: const Icon(Icons.sort),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-
-                if (state is! SearchShoppinglistCubitState &&
-                    state is! LoadingShoppinglistCubitState &&
-                    (state.selectedShoppinglist?.items.isEmpty ?? true) &&
-                    ((state.selectedShoppinglist?.recentItems.isEmpty ??
-                            true) ||
-                        (App.settings.recentItemsCount == 0))) {
-                  return Column(
-                    children: [
-                      header,
-                      const Spacer(),
-                      const Icon(Icons.remove_shopping_cart_rounded),
-                      const SizedBox(height: 16),
-                      Text(
-                        AppLocalizations.of(context)!.shoppingListEmpty,
-                        textAlign: TextAlign.center,
-                      ),
-                      const Spacer(),
-                    ],
-                  );
-                }
-                return BlocBuilder<SettingsCubit, SettingsState>(
-                  buildWhen: (previous, current) =>
-                      previous.listStyle != current.listStyle ||
-                      previous.gridSize != current.gridSize,
-                  builder: (context, settingsState) => PageTransitionSwitcher(
-                    transitionBuilder: (
-                      Widget child,
-                      Animation<double> animation,
-                      Animation<double> secondaryAnimation,
-                    ) {
-                      return SharedAxisTransition(
-                        animation: animation,
-                        secondaryAnimation: secondaryAnimation,
-                        transitionType: SharedAxisTransitionType.vertical,
-                        fillColor: Colors.transparent,
-                        child: child,
-                      );
-                    },
-                    child: (state is SearchShoppinglistCubitState ||
-                            _searchFocus.hasFocus)
-                        ? RefreshIndicator(
-                            onRefresh: cubit.refresh,
-                            child: CustomScrollView(
-                              primary: true,
-                              slivers: [
-                                SliverItemGridList<Item>(
-                                  isSearch: true,
-                                  shoppingListStyle: ShoppingListStyle(
-                                    listStyle: settingsState.listStyle,
-                                    isList: true,
-                                    gridSize: settingsState.gridSize,
-                                  ),
-                                  // Before anything is typed, add mode offers
-                                  // the list's bought items.
-                                  items: state is SearchShoppinglistCubitState
-                                      ? state.result
-                                      : state.selectedShoppinglist
-                                              ?.recentItems ??
-                                          const [],
-                                  categories: state.categories,
-                                  shoppingList: state.selectedShoppinglist,
-                                  onRefresh: () => cubit.refresh(),
-                                  selected: (item) => item is ShoppinglistItem,
-                                  isLoading:
-                                      state is LoadingShoppinglistCubitState,
-                                  // Rows already on the list handle their own taps.
-                                  onPressed:
-                                      Nullable((item) => _add(cubit, item)),
-                                ),
-                                const SliverSafeArea(
-                                  top: false,
-                                  sliver: SliverToBoxAdapter(
-                                    child: SizedBox.shrink(),
-                                  ),
-                                ),
-                              ],
+            child: Stack(
+              alignment: Alignment.bottomCenter,
+              children: [
+                BlocBuilder<ShoppinglistCubit, ShoppinglistCubitState>(
+                  bloc: cubit,
+                  builder: (context, state) {
+                    final header = LeftRightWrap(
+                      left: Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            BackButton(
+                              onPressed: () =>
+                                  setState(() => _showOverview = true),
                             ),
-                          )
-                        : NestedScrollView(
-                            headerSliverBuilder:
-                                (context, innerBoxIsScrolled) => [
-                              SliverToBoxAdapter(child: header),
-                            ],
-                            body: RefreshIndicator(
-                              onRefresh: cubit.refresh,
-                              displacement: 0,
-                              child: PageTransitionSwitcher(
-                                transitionBuilder: (
-                                  Widget child,
-                                  Animation<double> animation,
-                                  Animation<double> secondaryAnimation,
-                                ) {
-                                  return SharedAxisTransition(
-                                    animation: animation,
-                                    secondaryAnimation: secondaryAnimation,
-                                    transitionType:
-                                        SharedAxisTransitionType.vertical,
-                                    fillColor: Colors.transparent,
-                                    child: child,
-                                  );
-                                },
-                                child: CustomScrollView(
-                                  key: PageStorageKey<int?>(
-                                      state.selectedShoppinglistId),
-                                  slivers: [
-                                    SliverShopinglistItemView(
-                                      shoppingListStyle: ShoppingListStyle(
-                                        listStyle: settingsState.listStyle,
-                                        isList: true,
-                                        gridSize: settingsState.gridSize,
-                                      ),
-                                      categories: state.categories,
-                                      isLoading: state
-                                          is LoadingShoppinglistCubitState,
-                                      sorting: state.sorting,
-                                      shoppingList: state.selectedShoppinglist,
-                                      onRecentPressed: Nullable(cubit.add),
-                                      onRefresh: cubit.refresh,
-                                    ),
-                                    const SliverSafeArea(
-                                      top: false,
-                                      sliver: SliverToBoxAdapter(
-                                        child: SizedBox.shrink(),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                            Flexible(
+                              child: Text(
+                                state.selectedShoppinglist?.name ?? "",
+                                style: Theme.of(context).textTheme.titleLarge,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
+                          ],
+                        ),
+                      ),
+                      right: Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                            end: 16, bottom: 6),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.share_rounded),
+                              tooltip: AppLocalizations.of(context)!
+                                  .shoppingListShare,
+                              onPressed: state.selectedShoppinglist == null
+                                  ? null
+                                  : () => _share(state.selectedShoppinglist!),
+                            ),
+                            TrailingIconTextButton(
+                              onPressed: cubit.incrementSorting,
+                              text: state.sorting ==
+                                      ShoppinglistSorting.alphabetical
+                                  ? AppLocalizations.of(context)!
+                                      .sortingAlphabetical
+                                  : state.sorting ==
+                                          ShoppinglistSorting.algorithmic
+                                      ? AppLocalizations.of(context)!
+                                          .sortingAlgorithmic
+                                      : AppLocalizations.of(context)!.category,
+                              icon: const Icon(Icons.sort),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+
+                    if (state is! SearchShoppinglistCubitState &&
+                        state is! LoadingShoppinglistCubitState &&
+                        (state.selectedShoppinglist?.items.isEmpty ?? true) &&
+                        ((state.selectedShoppinglist?.recentItems.isEmpty ??
+                                true) ||
+                            (App.settings.recentItemsCount == 0))) {
+                      return Column(
+                        children: [
+                          header,
+                          const Spacer(),
+                          const Icon(Icons.remove_shopping_cart_rounded),
+                          const SizedBox(height: 16),
+                          Text(
+                            AppLocalizations.of(context)!.shoppingListEmpty,
+                            textAlign: TextAlign.center,
                           ),
+                          const Spacer(),
+                        ],
+                      );
+                    }
+                    return BlocBuilder<SettingsCubit, SettingsState>(
+                      buildWhen: (previous, current) =>
+                          previous.listStyle != current.listStyle ||
+                          previous.gridSize != current.gridSize,
+                      builder: (context, settingsState) =>
+                          PageTransitionSwitcher(
+                        transitionBuilder: (
+                          Widget child,
+                          Animation<double> animation,
+                          Animation<double> secondaryAnimation,
+                        ) {
+                          return SharedAxisTransition(
+                            animation: animation,
+                            secondaryAnimation: secondaryAnimation,
+                            transitionType: SharedAxisTransitionType.vertical,
+                            fillColor: Colors.transparent,
+                            child: child,
+                          );
+                        },
+                        child: (state is SearchShoppinglistCubitState ||
+                                _searchFocus.hasFocus)
+                            // Results grow up from the field, best match
+                            // nearest the thumb.
+                            ? CustomScrollView(
+                                primary: true,
+                                reverse: true,
+                                slivers: [
+                                  SliverItemGridList<Item>(
+                                    isSearch: true,
+                                    shoppingListStyle: ShoppingListStyle(
+                                      listStyle: settingsState.listStyle,
+                                      isList: true,
+                                      gridSize: settingsState.gridSize,
+                                    ),
+                                    // Before anything is typed, add mode offers
+                                    // the list's bought items.
+                                    items: state is SearchShoppinglistCubitState
+                                        ? state.result
+                                        : state.selectedShoppinglist
+                                                ?.recentItems ??
+                                            const [],
+                                    categories: state.categories,
+                                    shoppingList: state.selectedShoppinglist,
+                                    onRefresh: () => cubit.refresh(),
+                                    selected: (item) =>
+                                        item is ShoppinglistItem,
+                                    isLoading:
+                                        state is LoadingShoppinglistCubitState,
+                                    // Rows already on the list handle their own taps.
+                                    onPressed:
+                                        Nullable((item) => _add(cubit, item)),
+                                  ),
+                                ],
+                              )
+                            : NestedScrollView(
+                                headerSliverBuilder:
+                                    (context, innerBoxIsScrolled) => [
+                                  SliverToBoxAdapter(child: header),
+                                ],
+                                body: RefreshIndicator(
+                                  onRefresh: cubit.refresh,
+                                  displacement: 0,
+                                  child: PageTransitionSwitcher(
+                                    transitionBuilder: (
+                                      Widget child,
+                                      Animation<double> animation,
+                                      Animation<double> secondaryAnimation,
+                                    ) {
+                                      return SharedAxisTransition(
+                                        animation: animation,
+                                        secondaryAnimation: secondaryAnimation,
+                                        transitionType:
+                                            SharedAxisTransitionType.vertical,
+                                        fillColor: Colors.transparent,
+                                        child: child,
+                                      );
+                                    },
+                                    child: CustomScrollView(
+                                      key: PageStorageKey<int?>(
+                                          state.selectedShoppinglistId),
+                                      slivers: [
+                                        SliverShopinglistItemView(
+                                          shoppingListStyle: ShoppingListStyle(
+                                            listStyle: settingsState.listStyle,
+                                            isList: true,
+                                            gridSize: settingsState.gridSize,
+                                          ),
+                                          categories: state.categories,
+                                          isLoading: state
+                                              is LoadingShoppinglistCubitState,
+                                          sorting: state.sorting,
+                                          shoppingList:
+                                              state.selectedShoppinglist,
+                                          onRecentPressed: Nullable(cubit.add),
+                                          onRefresh: cubit.refresh,
+                                        ),
+                                        const SliverSafeArea(
+                                          top: false,
+                                          sliver: SliverToBoxAdapter(
+                                            child: SizedBox.shrink(),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                      ),
+                    );
+                  },
+                ),
+                // Only a cue: taps go through to the row underneath.
+                IgnorePointer(
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: _added == null
+                          ? const SizedBox.shrink()
+                          : _AddedCard(
+                              key: ValueKey(_added),
+                              text: loc.itemAdded(_added!),
+                            ),
+                    ),
                   ),
-                );
-              },
+                ),
+              ],
             ),
           ),
-          // Opens adding; while adding it is the way back to the list.
+          // The field opens adding; while adding, סיום beside it leaves.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: SizedBox(
-              width: double.infinity,
-              child: _searchFocus.hasFocus
-                  ? FilledButton.tonalIcon(
+            child: Row(
+              children: [
+                Expanded(
+                  child:
+                      BlocListener<ShoppinglistCubit, ShoppinglistCubitState>(
+                    bloc: cubit,
+                    // Only when leaving a search: a refresh that ends while the
+                    // user is typing a new search must not wipe the text.
+                    listenWhen: (previous, current) =>
+                        previous is SearchShoppinglistCubitState &&
+                        current is! SearchShoppinglistCubitState,
+                    listener: (context, state) => searchController.clear(),
+                    child: SearchTextField(
+                      controller: searchController,
+                      focusNode: _searchFocus,
+                      labelText: Nullable(loc.itemAddToList),
+                      large: true,
+                      onChanged: cubit.searchLocally,
+                      onSearch: (s) => cubit.search(s),
+                      onSubmitted: () {
+                        final state = cubit.state;
+                        if (state is SearchShoppinglistCubitState) {
+                          // Enter adds the best saved match as before; the new
+                          // item row (no id, now first) only when nothing matched.
+                          final first = state.result.firstWhere(
+                            (e) => e.id != null,
+                            orElse: () => state.result.first,
+                          );
+                          if (first is! ShoppinglistItem) _add(cubit, first);
+                        } else {
+                          cubit.search(searchController.text);
+                        }
+                      },
+                    ),
+                  ),
+                ),
+                if (_searchFocus.hasFocus) ...[
+                  const SizedBox(width: 8),
+                  // Part of the field's tap region: a mouse press must not
+                  // unfocus (and remove) the button before it is clicked.
+                  TextFieldTapRegion(
+                    child: FilledButton.tonalIcon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(56, 56),
+                      ),
                       onPressed: () => _finishAdding(cubit),
                       icon: const Icon(Icons.check_rounded),
                       label: Text(loc.done),
-                    )
-                  : FilledButton.icon(
-                      onPressed: _searchFocus.requestFocus,
-                      icon: const Icon(Icons.add),
-                      label: Text(loc.itemAddToList),
                     ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// "<item> added" card floating above the add field.
+class _AddedCard extends StatelessWidget {
+  final String text;
+
+  const _AddedCard({super.key, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Material(
+      color: scheme.inverseSurface,
+      elevation: 4,
+      borderRadius: BorderRadius.circular(24),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.check_circle_rounded, color: scheme.inversePrimary),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                text,
+                style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                      color: scheme.onInverseSurface,
+                    ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

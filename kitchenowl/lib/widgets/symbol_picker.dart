@@ -72,6 +72,8 @@ Future<String?> showSymbolPicker(BuildContext context, {String? selected}) =>
     showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
+      // Above the household page's bottom navigation bar.
+      useRootNavigator: true,
       showDragHandle: true,
       builder: (context) => DraggableScrollableSheet(
         expand: false,
