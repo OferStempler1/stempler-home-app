@@ -62,9 +62,7 @@ double? _parseYields(String text) {
   if (parts.contains(null)) return null;
   final value = parts.fold<double>(0, (a, b) => a + b!);
 
-  return value.isFinite && value > 0 && value <= 999
-      ? value
-      : null;
+  return value.isFinite && value > 0 && value <= 999 ? value : null;
 }
 
 /// An amount as R11 reads it: a leading "1½" or "⅓" becomes "1.5" or

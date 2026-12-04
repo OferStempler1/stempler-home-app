@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:kitchenowl/helpers/string_scaler.dart';
 import 'package:kitchenowl/item_icons.dart';
 import 'package:kitchenowl/models/item.dart';
 
@@ -36,6 +37,7 @@ class ItemChip extends StatelessWidget {
   }
 
   String _limitString(String s) {
-    return s.length > 15 ? "${s.substring(0, math.min(15, s.length))}..." : s;
+    return StringScaler.shown(
+        s.length > 15 ? "${s.substring(0, math.min(15, s.length))}..." : s);
   }
 }

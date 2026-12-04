@@ -45,6 +45,16 @@ void main() {
     expect(StringScaler.scaleAmount('2 כוסות (200 גרם)', yieldsFactor(1, 1)),
         '2 כוסות (200 גרם)');
     expect(StringScaler.scaleAmount('⅓ כוס', yieldsFactor(1, 1)), '0.33 כוס');
+    // On screen only: kitchen fractions, isolated so RTL can't flip them.
+    String shown(String s) =>
+        StringScaler.shown(s).replaceAll(RegExp('[\u2066\u2069]'), '');
+    expect(shown('0.667 כוס'), '⅔ כוס');
+    expect(shown('1.5 ליטר, 0.25 כפית'), '1½ ליטר, ¼ כפית');
+    expect(shown('1.37 ק״ג'), '1.37 ק״ג');
+    expect(shown('0.999 כוס'), '1 כוס');
+    expect(shown('1,500 גרם'), '1,500 גרם');
+    expect(shown('0.5 כוס (1,250 גרם)'), '½ כוס (1,250 גרם)');
+    expect(StringScaler.shown('⅓ כוס'), '\u2066⅓\u2069 כוס');
     expect(StringScaler.scale('1 כוס', yieldsFactor(1, 3)), '0.33 כוס');
   });
 

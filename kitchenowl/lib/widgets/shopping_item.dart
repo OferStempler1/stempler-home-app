@@ -7,6 +7,7 @@ import 'package:kitchenowl/helpers/build_context_extension.dart';
 import 'package:kitchenowl/helpers/category_color.dart';
 import 'package:kitchenowl/helpers/default_units.dart';
 import 'package:kitchenowl/helpers/quantity_description.dart';
+import 'package:kitchenowl/helpers/string_scaler.dart';
 import 'package:kitchenowl/helpers/recipe_to_list.dart';
 import 'package:kitchenowl/item_icons.dart';
 import 'package:kitchenowl/kitchenowl.dart';
@@ -73,7 +74,7 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
     final text = item is ShoppinglistItem
         ? formatQuantity(shown.quantity, shown.unit, shown.note)
         // Bought rows keep their own note; recipe lines belong to the list.
-        : splitRecipeNote(flags.text).note;
+        : StringScaler.shown(splitRecipeNote(flags.text).note);
     final title = flags.important ? '❗ ${item.name}' : item.name;
     final description = [
       if (flags.unavailable)
