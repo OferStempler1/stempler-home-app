@@ -15,10 +15,10 @@ void main() {
   });
 
   test('friendly numbers', () {
-    expect(friendlyNumber(.5), '½');
-    expect(friendlyNumber(1.5), '1½');
+    expect(friendlyNumber(.5), '0.5');
+    expect(friendlyNumber(1.5), '1.5');
     expect(friendlyNumber(2), '2');
-    expect(friendlyNumber(.25), '¼');
+    expect(friendlyNumber(.25), '0.25');
   });
 
   test('typed amounts', () {
@@ -36,14 +36,16 @@ void main() {
 
   test('scaling 1 ליטר to 2 and to ½; words without numbers stay', () {
     expect(StringScaler.scale('1 ליטר', yieldsFactor(2, 1)), '2 ליטר');
-    expect(StringScaler.scale('1 ליטר', yieldsFactor(.5, 1)), '½ ליטר');
-    expect(StringScaler.scale('3 כפות', yieldsFactor(1, 2)), '1½ כפות');
+    expect(StringScaler.scale('1 ליטר', yieldsFactor(.5, 1)), '0.5 ליטר');
+    expect(StringScaler.scale('3 כפות', yieldsFactor(1, 2)), '1.5 כפות');
     expect(StringScaler.scale('קורט', yieldsFactor(2, 1)), 'קורט');
     expect(StringScaler.scale('לפי הטעם', yieldsFactor(3, 1)), 'לפי הטעם');
     expect(StringScaler.scaleAmount('2 כוסות (200 גרם)', yieldsFactor(2, 1)),
         '4 כוסות');
     expect(StringScaler.scaleAmount('2 כוסות (200 גרם)', yieldsFactor(1, 1)),
         '2 כוסות (200 גרם)');
+    expect(StringScaler.scaleAmount('⅓ כוס', yieldsFactor(1, 1)), '0.33 כוס');
+    expect(StringScaler.scale('1 כוס', yieldsFactor(1, 3)), '0.33 כוס');
   });
 
   test('amounts for the list: dot decimals', () {

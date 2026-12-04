@@ -39,7 +39,7 @@ double stepYields(double value, int direction) {
 Fraction yieldsFactor(double selected, num yields) =>
     Fraction.fromDouble(selected) / Fraction.fromDouble(baseYields(yields));
 
-/// 0.5 → ½, 1.5 → 1½, 2 → 2, 1.3 → 1.3: how amounts are shown.
+/// 0.5 → 0.5, 2 → 2, 1/3 → 0.33: how amounts are shown (no ½ glyphs).
 String friendlyNumber(double value) =>
     StringScaler.scale(value.toString(), Fraction(1));
 
@@ -54,16 +54,15 @@ double? parseYields(String text) {
 }
 
 double? _parseYields(String text) {
-  final t = StringScaler.scale(text.trim(), Fraction(1))
+  // "1 1/2" comes back as "1 0.5": the parts add up.
+  final parts = StringScaler.scale(text.trim(), Fraction(1))
       .replaceAll(',', '.')
-      .replaceAll(RegExp(r'\s'), '');
-  final glyph = RegExp(r'^(\d*)([¼½¾⅓⅔⅛⅜⅝⅞])$').firstMatch(t);
-  if (glyph != null) {
-    return (int.tryParse(glyph.group(1)!) ?? 0) + _glyphs[glyph.group(2)]!;
-  }
-  final value = double.tryParse(t);
+      .split(RegExp(r'\s+'))
+      .map(double.tryParse);
+  if (parts.contains(null)) return null;
+  final value = parts.fold<double>(0, (a, b) => a + b!);
 
-  return value != null && value.isFinite && value > 0 && value <= 999
+  return value.isFinite && value > 0 && value <= 999
       ? value
       : null;
 }
