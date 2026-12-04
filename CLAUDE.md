@@ -10,6 +10,7 @@ Committing and pushing does **not** reach the phones. A change counts as shipped
 kitchenowl/scripts/release_android.sh patch
 ```
 
+- If the script is blocked reading the Keychain, run `shorebird patch android --release-version=<version from pubspec.yaml> --track=stable` inside `kitchenowl/` instead. It does the same thing, using the `shorebird login` credentials.
 - This builds a patch from the current code and publishes it. The phones download it the next time the app opens and run it from the launch after that.
 - If Shorebird reports native, asset or new-icon changes, a patch can't carry them. Stop and ask the user about a full release (`release_android.sh release`, with a version bump in `pubspec.yaml`).
 - To keep changes patchable, use only Material icons already used elsewhere in `lib/`.
