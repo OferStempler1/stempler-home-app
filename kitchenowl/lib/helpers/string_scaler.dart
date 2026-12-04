@@ -6,7 +6,12 @@ abstract class StringScaler {
   /// An ingredient amount for another yield. Bracketed equivalents
   /// ("2 כוסות (200 גרם)") don't scale, so they are left out when scaled.
   static String scaleAmount(String amount, Fraction factor) {
-    if (factor.toDouble() == 1) return amount;
+    if (factor.toDouble() == 1) {
+      // Decimals, not "½": a glyph flips around its number in RTL text.
+      return amount.contains(RegExp(r'[¼½¾⅐-⅞]|\d/\d'))
+          ? scale(amount, factor)
+          : amount;
+    }
 
     return scale(
       amount.replaceAll(RegExp(r'\s*\([^()]*\)'), '').trim(),
@@ -62,6 +67,8 @@ abstract class StringScaler {
         }
       },
     );
+    // "⅓" alone became ".333…": give it a leading 0 so it reads as one number.
+    str = str.replaceAllMapped(RegExp(r'(?<!\d)\.(\d)'), (m) => '0.${m[1]}');
     // replace , with .
     str = str.replaceAllMapped(
       RegExp(r',(\d)'),
@@ -81,13 +88,6 @@ abstract class StringScaler {
       final scaledNumber =
           (double.tryParse(match.group(0)!)!.toFraction() * factor)
               .toMixedFraction();
-
-      if (scaledNumber.fractionalPart.isFractionGlyph) {
-        final prefix =
-            scaledNumber.whole >= 1 ? scaledNumber.whole.toString() : '';
-
-        return '$prefix${scaledNumber.fractionalPart.toStringAsGlyph()}';
-      }
 
       // No grouping: "1,500" reads back as 1.5 on the server (R11).
       return (NumberFormat.decimalPattern()..turnOffGrouping()).format(
