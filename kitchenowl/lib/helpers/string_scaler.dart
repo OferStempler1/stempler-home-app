@@ -51,6 +51,8 @@ abstract class StringScaler {
         }
       },
     );
+    // "⅓" alone became ".333…": give it a leading 0 so it reads as one number.
+    str = str.replaceAllMapped(RegExp(r'(?<!\d)\.(\d)'), (m) => '0.${m[1]}');
     // replace , with .
     str = str.replaceAllMapped(
       RegExp(r',(\d)'),
@@ -71,13 +73,7 @@ abstract class StringScaler {
           (double.tryParse(match.group(0)!)!.toFraction() * factor)
               .toMixedFraction();
 
-      if (scaledNumber.fractionalPart.isFractionGlyph) {
-        final prefix =
-            scaledNumber.whole >= 1 ? scaledNumber.whole.toString() : '';
-
-        return '$prefix${scaledNumber.fractionalPart.toStringAsGlyph()}';
-      }
-
+      // Decimals, not "½": a glyph flips around its number in RTL text.
       return NumberFormat.decimalPattern().format(
         (scaledNumber.toDouble() * math.pow(10, decimals)).round() /
             math.pow(10, decimals),
