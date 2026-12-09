@@ -750,6 +750,8 @@
   "recipeRetry": "נסו שוב",
   "recipeSaveToMine": "הוספה למועדפים",
   "recipeRemoveFromMine": "להסיר מהמועדפים?",
+  "recipeRemoveFromMineAction": "הסרה מהמועדפים",
+  "recipeRemoveOwnConfirmation": "למתכון הזה אין מקור בספרייה, ולכן הוא יימחק לגמרי.",
   "recipeRemoveFromMineConfirmation": "העותק של המשפחה יימחק, כולל השינויים שעשיתם בו, מי אוהב אותו ומתי בישלתם. המתכון המקורי נשאר בספרייה.",
   "recipeShareAll": "שתף עם כולם",
   "recipeShareAllExplain": "המתכון יהיה גלוי לכל משתמשי האפליקציה, בלי שם המשפחה",

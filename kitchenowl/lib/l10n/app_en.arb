@@ -942,6 +942,8 @@
   "recipeRetry": "Try again",
   "recipeSaveToMine": "Add to favorites",
   "recipeRemoveFromMine": "Remove from favorites?",
+  "recipeRemoveFromMineAction": "Remove from favorites",
+  "recipeRemoveOwnConfirmation": "This recipe has no original in the library, so it is deleted for good.",
   "recipeRemoveFromMineConfirmation": "The family's copy is deleted, with your changes to it, who likes it and when you cooked it. The original stays in the library.",
   "recipeShareAll": "Share with everyone",
   "recipeShareAllExplain": "The recipe will be visible to every user of the app, without the family's name.",

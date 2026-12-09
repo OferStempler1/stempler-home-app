@@ -1,8 +1,10 @@
+import 'package:collection/collection.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/household_cubit.dart';
 import 'package:kitchenowl/cubits/recipe_browse_cubit.dart';
 import 'package:kitchenowl/cubits/recipe_list_cubit.dart';
+import 'package:kitchenowl/helpers/recipe_favorites.dart';
 import 'package:kitchenowl/helpers/recipe_share.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/member.dart';
@@ -105,6 +107,16 @@ class _RecipeListPageState extends State<RecipeListPage> {
       return;
     }
     setState(() => _saved.add(recipe.id!));
+    listCubit.refresh(); // its listener reloads this grid
+  }
+
+  /// The filled star on a card: our copy leaves the favourites.
+  Future<void> _remove(Recipe copy) async {
+    if (!await removeFromFavorites(context, listCubit.household, copy) ||
+        !mounted) {
+      return;
+    }
+    setState(_saved.clear);
     listCubit.refresh(); // its listener reloads this grid
   }
 
@@ -233,6 +245,12 @@ class _RecipeListPageState extends State<RecipeListPage> {
               final recipe = state.recipes[i];
               final ours = recipe.householdId == household.id;
               final mine = ours || copied.contains(recipe.id);
+              // What the filled star removes: the recipe when it is our copy,
+              // else our copy of this library recipe; none for our own.
+              final copy = ours
+                  ? (isFavoriteCopy(recipe) ? recipe : null)
+                  : listCubit.recipeList.firstWhereOrNull((r) =>
+                      r.source.trim() == 'kitchenowl:///recipe/${recipe.id}');
               return RecipeCard(
                 key: ValueKey(recipe.id),
                 recipe: recipe,
@@ -247,6 +265,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
                   mine: mine,
                   members: members,
                   onSave: () => _save(recipe),
+                  onRemove: copy == null ? null : () => _remove(copy),
                 ),
               );
             },
@@ -283,11 +302,15 @@ class _CardFooter extends StatelessWidget {
   final List<Member> members;
   final Future<void> Function() onSave;
 
+  /// Takes our copy out of the favourites; null for a recipe we wrote.
+  final Future<void> Function()? onRemove;
+
   const _CardFooter({
     required this.recipe,
     required this.mine,
     required this.members,
     required this.onSave,
+    this.onRemove,
   });
 
   @override
@@ -308,7 +331,13 @@ class _CardFooter extends StatelessWidget {
           message: loc.recipeShared,
           child: const Icon(Icons.public_rounded, size: 20),
         ),
-      if (mine)
+      if (mine && onRemove != null)
+        LoadingIconButton(
+          tooltip: loc.recipeRemoveFromMineAction,
+          icon: const Icon(Icons.star_rounded, size: 28),
+          onPressed: onRemove,
+        )
+      else if (mine)
         Chip(
           visualDensity: VisualDensity.compact,
           materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

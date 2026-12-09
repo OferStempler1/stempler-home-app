@@ -19,10 +19,9 @@ import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/pages/recipe_add_update_page.dart';
+import 'package:kitchenowl/helpers/recipe_favorites.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
-import 'package:kitchenowl/services/transaction_handler.dart';
-import 'package:kitchenowl/services/transactions/recipe.dart';
 import 'package:kitchenowl/services/storage/storage.dart';
 import 'package:kitchenowl/widgets/recipe_markdown_body.dart';
 import 'package:kitchenowl/widgets/recipe_source_chip.dart';
@@ -109,21 +108,10 @@ class _RecipePageState extends State<RecipePage> {
   /// The filled star: deletes the household's copy, after asking. The
   /// "go to our copy" button below still opens it.
   Future<void> _removeFromMine(Recipe saved) async {
-    final loc = AppLocalizations.of(context)!;
-    final confirmed = await askForConfirmation(
-      context: context,
-      title: Text(loc.recipeRemoveFromMine),
-      content: Text(loc.recipeRemoveFromMineConfirmation),
-      confirmText: loc.remove,
-    );
-    if (!confirmed || !mounted) return;
-    if (!await ApiService.getInstance().deleteRecipe(saved)) {
-      if (mounted) showSnackbar(context: context, content: Text(loc.error));
+    if (!await removeFromFavorites(context, cubit.state.household!, saved) ||
+        !mounted) {
       return;
     }
-    // refresh() finds the copy in the stored list, so reload it from the server first.
-    await TransactionHandler.getInstance().runTransaction(
-        TransactionRecipeGetRecipes(household: cubit.state.household!));
     cubit.setUpdateState(UpdateEnum.updated);
     await cubit.refresh();
   }
@@ -467,13 +455,17 @@ class _RecipePageState extends State<RecipePage> {
                         padding: const EdgeInsets.all(16),
                         width: double.infinity,
                         child: ElevatedButton(
-                          onPressed: () {
+                          onPressed: () async {
                             if (mounted && state.inHouseholdRecipe != null) {
-                              context.push<UpdateEnum>(
+                              final res = await context.push<UpdateEnum>(
                                 "/household/${state.household!.id}/recipes/details/${state.inHouseholdRecipe!.id}",
                                 extra: Tuple2(
                                     state.household!, state.inHouseholdRecipe!),
                               );
+                              // Removed there: the star here empties.
+                              if (res == UpdateEnum.deleted) {
+                                await cubit.refresh();
+                              }
                             }
                           },
                           child: Text(
@@ -691,6 +683,28 @@ class _RecipePageState extends State<RecipePage> {
                                 const Icon(Icons.local_fire_department_rounded),
                           ),
                         ),
+                        // Our copy of a library recipe: the filled star takes
+                        // it out of the favourites and goes back.
+                        if (!App.isOffline &&
+                            state.isOwningHousehold &&
+                            isFavoriteCopy(state.recipe))
+                          LoadingIconButton(
+                            tooltip: AppLocalizations.of(context)!
+                                .recipeRemoveFromMineAction,
+                            variant: state.recipe.image == null ||
+                                    state.recipe.image!.isEmpty ||
+                                    isCollapsed
+                                ? LoadingIconButtonVariant.standard
+                                : LoadingIconButtonVariant.filledTonal,
+                            icon: const Icon(Icons.star_rounded),
+                            onPressed: () async {
+                              if (await removeFromFavorites(context,
+                                      state.household!, state.recipe) &&
+                                  mounted) {
+                                Navigator.of(context).pop(UpdateEnum.deleted);
+                              }
+                            },
+                          ),
                         if (!App.isOffline && state.isOwningHousehold)
                           Padding(
                             padding: const EdgeInsets.only(right: 8),
@@ -761,8 +775,10 @@ class _RecipePageState extends State<RecipePage> {
                             state.household != null &&
                             !state.isOwningHousehold)
                           LoadingIconButton(
-                            tooltip:
-                                AppLocalizations.of(context)!.recipeSaveToMine,
+                            tooltip: state.inHouseholdRecipe == null
+                                ? AppLocalizations.of(context)!.recipeSaveToMine
+                                : AppLocalizations.of(context)!
+                                    .recipeRemoveFromMineAction,
                             variant: state.recipe.image == null ||
                                     state.recipe.image!.isEmpty ||
                                     isCollapsed

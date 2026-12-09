@@ -16,6 +16,7 @@ import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/update_value.dart';
 import 'package:kitchenowl/pages/item_page.dart';
 import 'package:kitchenowl/pages/item_search_page.dart';
+import 'package:kitchenowl/helpers/recipe_favorites.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/widgets/recipe_time_settings.dart';
 import 'package:kitchenowl/helpers/responsive.dart';
@@ -699,13 +700,17 @@ class _AddUpdateRecipePageState extends State<AddUpdateRecipePage> {
                                     context: context,
                                     title: Text(
                                       AppLocalizations.of(context)!
-                                          .recipeDelete,
+                                          .recipeRemoveFromMine,
                                     ),
                                     content: Text(
-                                      AppLocalizations.of(context)!
-                                          .recipeDeleteConfirmation(
-                                              widget.recipe.name),
+                                      isFavoriteCopy(widget.recipe)
+                                          ? AppLocalizations.of(context)!
+                                              .recipeRemoveFromMineConfirmation
+                                          : AppLocalizations.of(context)!
+                                              .recipeRemoveOwnConfirmation,
                                     ),
+                                    confirmText: AppLocalizations.of(context)!
+                                        .recipeRemoveFromMineAction,
                                   );
                                   if (confirmed) {
                                     await cubit.removeRecipe();
@@ -714,8 +719,8 @@ class _AddUpdateRecipePageState extends State<AddUpdateRecipePage> {
                                         .pop(UpdateEnum.deleted);
                                   }
                                 },
-                                child:
-                                    Text(AppLocalizations.of(context)!.delete),
+                                child: Text(AppLocalizations.of(context)!
+                                    .recipeRemoveFromMineAction),
                               ),
                             ),
                           ),
