@@ -40,6 +40,9 @@ class _RecipeListPageState extends State<RecipeListPage> {
       ownRecipes: () => TransactionHandler.getInstance()
           .runTransaction(TransactionRecipeGetRecipes(household: household)),
       isOffline: () => App.isOffline,
+      // Opens on the family's favourites, newest first; the chips widen it.
+      filter: const RecipeFilter(
+          source: RecipeSource.mine, sort: RecipeSort.newest),
     );
     _loadTags();
     _loadSites();

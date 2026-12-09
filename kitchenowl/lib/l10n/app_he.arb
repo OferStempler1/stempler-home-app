@@ -749,6 +749,8 @@
   "recipeClearAll": "נקה הכל",
   "recipeRetry": "נסו שוב",
   "recipeSaveToMine": "הוספה למועדפים",
+  "recipeRemoveFromMine": "להסיר מהמועדפים?",
+  "recipeRemoveFromMineConfirmation": "העותק של המשפחה יימחק, כולל השינויים שעשיתם בו, מי אוהב אותו ומתי בישלתם. המתכון המקורי נשאר בספרייה.",
   "recipeShareAll": "שתף עם כולם",
   "recipeShareAllExplain": "המתכון יהיה גלוי לכל משתמשי האפליקציה, בלי שם המשפחה",
   "recipeSource": "מקור",

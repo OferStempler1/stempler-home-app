@@ -104,6 +104,25 @@ class _RecipePageState extends State<RecipePage> {
     }
   }
 
+  /// The filled star: deletes the household's copy, after asking. The
+  /// "go to our copy" button below still opens it.
+  Future<void> _removeFromMine(Recipe saved) async {
+    final loc = AppLocalizations.of(context)!;
+    final confirmed = await askForConfirmation(
+      context: context,
+      title: Text(loc.recipeRemoveFromMine),
+      content: Text(loc.recipeRemoveFromMineConfirmation),
+      confirmText: loc.remove,
+    );
+    if (!confirmed || !mounted) return;
+    if (!await ApiService.getInstance().deleteRecipe(saved)) {
+      if (mounted) showSnackbar(context: context, content: Text(loc.error));
+      return;
+    }
+    cubit.setUpdateState(UpdateEnum.updated);
+    await cubit.refresh();
+  }
+
   Future<void> _addIngredients(RecipeState state) async {
     final list = await showAddIngredientsSheet(context, cubit);
     if (list == null || !mounted) return;
@@ -750,10 +769,7 @@ class _RecipePageState extends State<RecipePage> {
                             onPressed: () async {
                               final saved = state.inHouseholdRecipe;
                               if (saved == null) return _saveToMine(state);
-                              await context.push<UpdateEnum>(
-                                "/household/${state.household!.id}/recipes/details/${saved.id}",
-                                extra: Tuple2(state.household!, saved),
-                              );
+                              return _removeFromMine(saved);
                             },
                           ),
                         // Server admins only: edit or delete someone's recipe.
