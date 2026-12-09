@@ -118,7 +118,7 @@ class RecipeCubit extends Cubit<RecipeState> {
       inHouseholdRecipe = allRecipes.firstWhereOrNull((r) {
         if (r.source.trim().isEmpty) return false;
         final match = RegExp(
-                """(kitchenowl:\/\/|${App.currentServer})\/recipe\/${recipe.id}""")
+                """(kitchenowl:\/\/|${App.currentServer})\/recipe\/${recipe.id}\$""")
             .matchAsPrefix(r.source.trim());
 
         return match != null;

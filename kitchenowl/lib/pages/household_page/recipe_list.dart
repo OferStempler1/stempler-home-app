@@ -195,7 +195,11 @@ class _RecipeListPageState extends State<RecipeListPage> {
         const Icon(Icons.no_food_rounded, size: 48),
         const SizedBox(height: 16),
         Text(
-          state.filter.isEmpty && state.filter.query.isEmpty
+          // "No recipes yet" also on the default favourites view.
+          state.filter.query.isEmpty &&
+                  state.filter.copyWith(source: RecipeSource.all).isEmpty &&
+                  (state.filter.source == RecipeSource.all ||
+                      state.filter.source == RecipeSource.mine)
               ? loc.recipeEmpty
               : loc.recipeEmptySearch,
           textAlign: TextAlign.center,
@@ -234,7 +238,10 @@ class _RecipeListPageState extends State<RecipeListPage> {
                 recipe: recipe,
                 imageFlex: 4,
                 showHousehold: !ours,
-                onUpdated: () => listCubit.refresh(),
+                onUpdated: () {
+                  setState(_saved.clear); // a copy may have been removed
+                  listCubit.refresh();
+                },
                 footer: _CardFooter(
                   recipe: recipe,
                   mine: mine,

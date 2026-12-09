@@ -21,6 +21,8 @@ import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/pages/recipe_add_update_page.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
+import 'package:kitchenowl/services/transaction_handler.dart';
+import 'package:kitchenowl/services/transactions/recipe.dart';
 import 'package:kitchenowl/services/storage/storage.dart';
 import 'package:kitchenowl/widgets/recipe_markdown_body.dart';
 import 'package:kitchenowl/widgets/recipe_source_chip.dart';
@@ -119,6 +121,9 @@ class _RecipePageState extends State<RecipePage> {
       if (mounted) showSnackbar(context: context, content: Text(loc.error));
       return;
     }
+    // refresh() finds the copy in the stored list, so reload it from the server first.
+    await TransactionHandler.getInstance().runTransaction(
+        TransactionRecipeGetRecipes(household: cubit.state.household!));
     cubit.setUpdateState(UpdateEnum.updated);
     await cubit.refresh();
   }
